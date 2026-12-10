@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Raintree Autopilot — Practice Sandbox</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #EEF1F4;
+    --panel: #FFFFFF;
+    --ink: #1B2733;
+    --muted: #5C6B7A;
+    --line: #CBD3DB;
+    --good: #18794E;
+    --warn: #9A6700;
+    --bad: #B42318;
+    --link: #0B63B8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0A1119;
+      --panel: #121C28;
+      --ink: #E6EDF3;
+      --muted: #93A4B5;
+      --line: #2A3A4D;
+      --good: #4ADE80;
+      --warn: #F4C27C;
+      --bad: #F87171;
+      --link: #7DD3FC;
+    }
+  }
+  /* Autopilot panel keeps the dark navy look of the existing floating bar */
+  :root {
+    --night: #0F1C2E; --deep: #0B1624; --ap-panel: #16283F; --ap-hi: #1F3A5C; --ap-line: #2A4466;
+    --ap-ink: #E8F0F6; --ap-muted: #93A9BF; --sky: #38BDF8; --sky-hi: #7DD3FC;
+    --green: #22C55E; --red: #EF4444; --teal: #6CC9B8; --gold: #F4C27C; --peach: #F29A74;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+    padding: 14px 16px 40px;
+  }
+  h1 { font-size: 17px; margin: 0 0 2px; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; max-width: 900px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; align-items: start; }
+  @media (max-width: 1180px) { .stage { grid-template-columns: 1fr; } }
+  .cap { font-size: 12px; color: var(--muted); margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cap b { color: var(--ink); font-weight: 600; }
+
+  /* ================= MOCK RAINTREE (fixed classic-Windows look, like the real app) ================= */
+  .rt-wrap { position: relative; }
+  .rt {
+    --r-bg: #F3F3F3; --r-line: #A9B4C0; --r-text: #1A1A1A; --r-blue: #1F4E8C; --r-sel: #CFE3FA;
+    background: #fff; color: var(--r-text); border: 1px solid #5E7389; border-radius: 3px;
+    font: 12px/1.35 "Segoe UI", Tahoma, sans-serif; display: flex; flex-direction: column;
+    width: 100%; outline: none; overflow: hidden; box-shadow: 0 6px 22px rgba(0,0,0,.25);
+  }
+  .rt.desktop { height: 720px; }
+  .rt.laptop { height: 440px; max-width: 760px; font-size: 11.5px; }
+  .rt-title { background: linear-gradient(#2F63A6, #1D4A86); color: #fff; padding: 4px 8px; display: flex; justify-content: space-between; user-select: none; flex: none; }
+  .rt-tool { background: #E6EAEF; border-bottom: 1px solid var(--r-line); padding: 3px 6px; display: flex; gap: 6px; flex: none; }
+  .rt-tool button { font: inherit; padding: 2px 10px; border: 1px solid #8795A5; background: linear-gradient(#fff, #DDE3EA); border-radius: 2px; color: #1A1A1A; cursor: pointer; }
+  .rt-main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; background: #fff; }
+  .rt button { font-family: inherit; }
+  .dash-head, .note-head { padding: 6px 10px; font-weight: 700; font-size: 13px; background: var(--r-bg); border-bottom: 1px solid var(--r-line); flex: none; }
+  .dtabs { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--r-line); flex: none; }
+  .dtab, .ntab { padding: 4px 12px; border: 1px solid var(--r-line); border-bottom: none; background: #E4E8EC; cursor: pointer; user-select: none; border-radius: 3px 3px 0 0; }
+  .dtab.on, .ntab.on { background: #fff; font-weight: 700; color: var(--r-blue); position: relative; top: 1px; }
+  .dpanes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; padding: 8px; }
+  .dpane { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--r-line); }
+  .dpane h4 { margin: 0; padding: 4px 8px; background: #DDE5EE; font-size: 12px; flex: none; }
+  .dscroll { overflow: auto; flex: 1; min-height: 0; }
+  table.dl { border-collapse: collapse; width: 100%; }
+  table.dl th { text-align: left; padding: 3px 8px; background: #F0F2F5; border-bottom: 1px solid var(--r-line); position: sticky; top: 0; }
+  table.dl td { padding: 0 8px; height: 22px; border-bottom: 1px solid #ECEFF2; white-space: nowrap; }
+  table.dl tr.drow { cursor: default; }
+  table.dl tr.drow.sel td { background: var(--r-sel); }
+  .noteScroll { flex: 1; min-height: 0; overflow: auto; position: relative; }
+  .ntabs { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--r-line); background: #fff; }
+  .page { padding: 10px 12px 14px; }
+  .page label.h { display: block; font-weight: 600; margin: 0 0 3px; }
+  .page textarea { width: 100%; font: inherit; border: 1px solid #8795A5; padding: 4px 6px; resize: none; }
+  fieldset { border: 1px solid var(--r-line); margin: 10px 0 0; padding: 6px 10px 8px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .reason-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; position: relative; }
+  .combo { flex: 1; max-width: 340px; border: 1px solid #8795A5; background: #fff; padding: 2px 6px; min-height: 22px; display: flex; justify-content: space-between; cursor: pointer; }
+  .combo.dis { background: #ECECEC; color: #888; cursor: not-allowed; }
+  .combo-list { position: absolute; left: 52px; top: 100%; width: 340px; background: #fff; border: 1px solid #5E7389; z-index: 5; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  .combo-list div { padding: 2px 6px; min-height: 20px; }
+  .combo-list div.hi { background: var(--r-blue); color: #fff; }
+  .acts-head, .act-row { display: grid; grid-template-columns: 1fr 70px 80px; }
+  .acts-head div { background: #DDE5EE; font-weight: 600; padding: 3px 8px; border: 1px solid var(--r-line); }
+  .acts-scroll { overflow: auto; border: 1px solid var(--r-line); border-top: none; }
+  .act-row div { padding: 0 8px; height: 22px; line-height: 22px; border-bottom: 1px solid #ECEFF2; border-right: 1px solid #ECEFF2; white-space: nowrap; overflow: hidden; }
+  .act-row div.done { cursor: cell; text-align: center; }
+  .act-row div.done.sel { background: var(--r-sel); outline: 1px solid var(--r-blue); outline-offset: -1px; }
+  .act-row div.prev { text-align: center; }
+  .orange { background: #F28C28; color: #fff; border: 1px solid #C2680F; padding: 5px 14px; font-weight: 700; cursor: pointer; border-radius: 2px; }
+  .sumbox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .sumbox div { border: 1px solid var(--r-line); padding: 6px 8px; background: #FAFBFC; }
+  .sumbox.tall { padding-bottom: 130px; }
+  .signbtn { margin-top: 12px; padding: 5px 14px; background: #8E1B1B; color: #fff; border: 1px solid #5E0F0F; cursor: pointer; font-weight: 700; }
+  .savepage { padding: 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .savepage button, .rt-popup button { padding: 4px 16px; border: 1px solid #5E7389; background: linear-gradient(#fff, #DDE3EA); cursor: pointer; border-radius: 2px; }
+  .modal-bg { position: absolute; inset: 0; background: rgba(0,0,0,.18); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .rt-popup { background: #F6F6F6; border: 1px solid #44566B; box-shadow: 0 8px 24px rgba(0,0,0,.4); min-width: 270px; max-width: 360px; }
+  .rt-popup .pt { background: #2F63A6; color: #fff; padding: 3px 8px; font-weight: 600; }
+  .rt-popup .pm { padding: 14px 12px; }
+  .rt-popup .pb { padding: 0 12px 12px; display: flex; gap: 8px; justify-content: flex-end; }
+  .ext { position: absolute; right: 10px; bottom: 10px; width: 250px; background: #F4F0FA; color: #222; border: 1px solid #6B5B95; box-shadow: 0 8px 22px rgba(0,0,0,.45); z-index: 30; display: none; font: 12px "Segoe UI", sans-serif; }
+  .ext.show { display: block; }
+  .ext .pt { background: #5B5FC7; color: #fff; padding: 3px 8px; font-weight: 600; }
+  .ext .pm { padding: 10px; }
+
+  /* ================= AUTOPILOT PANEL ================= */
+  .ap { background: var(--night); color: var(--ap-ink); border: 1px solid var(--ap-line); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,.35); position: relative; }
+  .ap-bar { background: linear-gradient(90deg, #0D1B2E, #132A45); border-bottom: 2px solid var(--gold); padding: 8px 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lights { display: flex; gap: 8px; font-size: 11px; color: var(--ap-muted); padding-right: 8px; border-right: 1px solid var(--ap-line); }
+  .lights i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 6px rgba(108,201,184,.6); margin-right: 3px; }
+  .ap input[type=text], .ap select, .ap textarea { background: var(--ap-panel); color: var(--ap-ink); border: 1px solid var(--ap-line); border-radius: 5px; padding: 5px 8px; font: inherit; font-size: 12.5px; }
+  .ap input[type=text] { flex: 1; min-width: 110px; }
+  .ap button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--ap-line); background: var(--ap-panel); color: var(--ap-ink); padding: 5px 10px; font-size: 12.5px; }
+  .ap button:hover:not(:disabled) { background: var(--ap-hi); }
+  .ap button:disabled { opacity: .4; cursor: not-allowed; }
+  .ap button.go { background: var(--sky); color: var(--deep); border-color: var(--sky); font-weight: 700; }
+  .ap button.stop { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+  .ap button.add { background: var(--green); color: var(--deep); border-color: var(--green); font-weight: 700; }
+  .ap button:focus-visible, .ap select:focus-visible, .ap input:focus-visible { outline: 2px solid var(--sky); outline-offset: 1px; }
+  .ap-tabs { display: flex; background: var(--deep); border-bottom: 1px solid var(--ap-line); }
+  .ap-tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ap-muted); font-weight: 600; padding: 7px 14px; }
+  .ap-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+  .pane { display: none; padding: 10px 12px 12px; flex-direction: column; gap: 9px; }
+  .pane.on { display: flex; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row.sp { justify-content: space-between; }
+  .m { color: var(--ap-muted); font-size: 12px; }
+  .now { color: var(--sky); font-size: 12.5px; min-height: 18px; }
+  .queue { background: var(--deep); border: 1px solid var(--ap-line); border-radius: 6px; min-height: 84px; max-height: 190px; overflow: auto; }
+  .qrow { display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-bottom: 1px solid #1B2F48; }
+  .qrow .nm { flex: 1; font-weight: 600; font-size: 13px; }
+  .qrow .st { font-size: 12px; font-weight: 700; min-width: 60px; text-align: right; }
+  .qrow select { padding: 2px 4px; font-size: 11.5px; }
+  .qrow .why { flex-basis: 100%; color: var(--ap-muted); font-size: 11.5px; padding-left: 2px; }
+  .qrow { flex-wrap: wrap; }
+  .hands-banner { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 100; padding: 4px 16px; font-weight: 700; font-size: 12.5px; border-radius: 0 0 8px 8px; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .hands-banner.running { background: var(--sky); color: var(--deep); }
+  .hands-banner.paused { background: var(--gold); color: var(--deep); }
+  .qskip { flex-basis: 100%; display: flex; gap: 8px; align-items: center; font-size: 12px; padding-left: 2px; }
+  .qskip label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .skip-dd { position: relative; }
+  .skip-dd summary { cursor: pointer; list-style: none; background: var(--ap-hi); color: var(--gold); border-radius: 5px; padding: 1px 8px; }
+  .skip-menu { position: absolute; z-index: 40; margin-top: 3px; min-width: 240px; background: var(--ap-panel); border: 1px solid var(--ap-line); border-radius: 6px; padding: 6px 8px; box-shadow: 0 6px 16px rgba(0,0,0,.45); }
+  .skip-menu label { padding: 2px 0; }
+  .steps { display: flex; flex-direction: column; gap: 2px; max-height: 215px; overflow: auto; font-size: 12px; }
+  .steps div { display: flex; gap: 7px; color: var(--ap-muted); }
+  .steps div.run { color: var(--sky); } .steps div.ok { color: var(--teal); } .steps div.issue { color: var(--gold); } .steps div.skip { color: #6F829A; }
+  .steps b { width: 14px; text-align: center; font-weight: 700; }
+  .log { background: #08111C; border: 1px solid var(--ap-line); border-radius: 6px; font: 11.5px/1.45 Consolas, monospace; padding: 7px 9px; height: 130px; overflow: auto; white-space: pre-wrap; color: #B8CBDD; }
+  .grp { border: 1px solid var(--ap-line); border-radius: 7px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .grp > b { font-size: 12.5px; color: var(--gold); font-weight: 650; }
+  .grp label { display: flex; gap: 8px; align-items: center; font-size: 12.5px; justify-content: space-between; }
+  .chk-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .chk-table td { padding: 4px 6px; border-bottom: 1px solid #1B2F48; vertical-align: top; }
+  .chk-table td:first-child { width: 22px; font-weight: 800; }
+  .pass { color: var(--green); } .fail { color: var(--red); }
+  .detail { color: var(--ap-muted); font-size: 11.5px; }
+  .ap textarea { width: 100%; font: 11.5px Consolas, monospace; height: 110px; resize: vertical; }
+  .modal { position: absolute; inset: 0; background: rgba(5,10,18,.78); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.on { display: flex; }
+  .modal .box { background: var(--ap-panel); border: 1px solid var(--ap-line); border-radius: 8px; padding: 14px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .modal p { margin: 0; white-space: pre-wrap; }
+  .legend-note { font-size: 11.5px; color: var(--ap-muted); line-height: 1.5; }
+  code { background: #0A1524; padding: 1px 5px; border-radius: 3px; font-size: 11.5px; }
+  @media (prefers-reduced-motion: no-preference) { .ap button { transition: background .12s; } }
+</style>
+</head>
+<body>
+
+<h1>Raintree Autopilot — Practice Sandbox</h1>
+<p class="sub">A practice copy of Raintree with made-up patients (no real data), and an Autopilot panel that works it only through clicks, key presses and what is visible on screen, the way the real one does. Try it by hand, run the queue, switch screen size and surprises on the Scenarios tab, then run the checks.</p>
+
+<div class="hands-banner" id="handsBanner" hidden></div>
+<div class="stage">
+  <section>
+    <div class="cap"><span><b id="viewLabel">Practice Raintree — desktop screen</b> <span id="viewNote">(everything in view)</span></span><span id="guardStat">Sign clicks by Autopilot: 0</span></div>
+    <div class="rt-wrap">
+      <div class="rt desktop" id="rt" tabindex="0" aria-label="Practice Raintree window">
+        <div class="rt-title" id="rtTitle"><span>Ivy - practice</span><span>—  □  ✕</span></div>
+        <div class="rt-tool" id="rtTool">
+          <button data-rt="toolbar-save" type="button">Save</button>
+          <button type="button" data-rt="toolbar-refresh">Refresh</button>
+          <button type="button" data-rt="toolbar-print">Print</button>
+        </div>
+        <div class="rt-main" id="rtMain"></div>
+        <div id="rtModal"></div>
+      </div>
+      <div class="ext" id="ext" aria-hidden="true"><div class="pt">Teams — new message</div><div class="pm">Front desk: "Quick question about tomorrow's schedule." (another program, not Raintree)</div></div>
+    </div>
+  </section>
+
+  <aside class="ap" id="ap">
+    <div class="ap-bar">
+      <div class="lights"><span><i></i>Raintree</span><span><i></i>Reader</span><span><i></i>Reword</span></div>
+      <input type="text" id="ptInput" placeholder="e.g. Donna Rev" aria-label="Patient" />
+      <select id="wfInput" aria-label="Workflow"><option value="1">1: note</option><option value="2">2: note + charges</option></select>
+      <button class="add" id="addBtn" title="Add to queue" type="button">✓</button>
+      <button class="go" id="startBtn" type="button">Start</button>
+      <button class="stop" id="stopBtn" type="button" disabled>■</button>
+    </div>
+    <div class="ap-tabs" role="tablist">
+      <button class="on" data-pane="run" type="button">Run</button>
+      <button data-pane="scn" type="button">Scenarios</button>
+      <button data-pane="res" type="button" id="resTabBtn">Results</button>
+      <button data-pane="err" type="button" id="errTabBtn">Errors</button>
+      <button data-pane="chk" type="button">Checks</button>
+    </div>
+
+    <div class="pane on" id="pane-run">
+      <div class="row sp">
+        <span class="now" id="nowLine">Idle.</span><button type="button" id="resumeBtn" class="go" hidden>Resume</button>
+        <select id="runMode" aria-label="What Start does">
+          <option value="run">Run on its own</option>
+          <option value="step">Ask me before each change</option>
+          <option value="dry">Test only</option>
+        </select>
+      </div>
+      <div class="row sp"><span class="m">Pace</span><select id="scSpeed" aria-label="Pace"><option value="instant">Instant</option><option value="fast" selected>Fast</option><option value="watch">Watch it work</option></select></div>
+      <div class="queue" id="queue"></div>
+      <div class="m" id="cueMsg" aria-live="polite">Middle-click a patient in Raintree to add them to the queue.</div>
+      <div class="row sp">
+        <div class="row"><button id="sampleBtn" type="button">Load sample queue</button><button id="clearBtn" type="button">Clear finished</button><button id="resetBtn" type="button" title="Puts every draft back as it started">Reset practice data</button><button id="draftsBtn" type="button">Queue all drafts</button><button id="requeueBtn" type="button" disabled>Requeue skipped</button></div>
+        <span class="m">Esc stops.</span>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+
+    <div class="pane" id="pane-scn">
+      <div class="grp"><b>Screen</b>
+        <label>Size <select id="scScreen"><option value="desktop">Desktop (everything in view)</option><option value="laptop">Laptop (scroll to reach things)</option></select></label>
+        <label>Raintree starts on <select id="scStart"><option value="sign">Sign tab</option><option value="schedule">Schedule tab</option></select></label>
+      </div>
+      <div class="grp"><b>Surprises</b>
+        <label>Pop-ups ignore Esc (only OK closes them) <input type="checkbox" id="scEsc" /></label>
+        <label>Pop-ups when a note opens <select id="scPopups"><option value="none">None</option><option value="foto">FOTO notice</option><option value="two">FOTO notice + authorization notice</option><option value="survey">FOTO survey (Yes / No) + authorization notice</option></select></label>
+        <label>Another program jumps in front mid-note <input type="checkbox" id="scExt" /></label>
+        <label>Save route <select id="scSave"><option value="normal">Ctrl+S works, then F10</option><option value="nokeys">Ctrl+S ignored (Esc + Save message)</option><option value="nomsg">Ctrl+S ignored, no message (toolbar Save)</option></select></label>
+        <label>"Abandon changes?" question when leaving a saved note <input type="checkbox" id="scAbandon" /></label>
+        <label>Save page has no "Save and Return to Note" button <input type="checkbox" id="scNoReturn" /></label>
+        <label>Activities Enter misses some rows <input type="checkbox" id="scFlaky" /></label>
+        <label>Reword model slips <select id="scReword"><option value="0">Never</option><option value="1">First try only</option><option value="3">Every try (falls back)</option></select></label>
+      </div>
+      <div class="grp"><b>Middle-click cue</b>
+        <label>Names on the schedule look like <select id="scNames"><option value="last-first">Revel, Donna</option><option value="first-last">Donna Revel</option></select></label>
+        <label>Last-name letters kept <select id="scLetters"><option value="1">1 (Donna R)</option><option value="3">3 (Donna Rev)</option></select></label>
+        <div class="legend-note">Open the Schedule tab in the practice Raintree, then middle-click (press the wheel) a patient's line. Left and right clicks and the mouse's side buttons do nothing.</div>
+      </div>
+      <div class="grp"><b>Charges, guards and drafts</b>
+        <label>Charge totals <select id="scCharges"><option value="normal">Show normally</option><option value="zero">Show 0 minutes / 0 units</option><option value="hidden">Not shown on screen</option><option value="badunits">Units too high for the minutes</option></select></label>
+        <label>Check units against the 8-minute rule <input type="checkbox" id="scEight" /></label>
+        <label>Reword model invents a body part <input type="checkbox" id="scInvent" /></label>
+        <label>"Queue all drafts" takes <select id="scQDays"><option value="0">Today only</option><option value="7">Last 7 days</option><option value="all">Every date</option></select></label>
+        <div class="legend-note">Practice "today" is 11/20/2026. To try the hands-off guard, start a run and click or type anywhere outside the Autopilot panel.</div>
+      </div>
+      <div class="grp"><b>Skip list</b>
+        <label>Raintree adds the MT charge by itself <input type="checkbox" id="scAutoMT" /></label>
+        <div class="legend-note">Tick <b>Skip</b> on a queue row, then pick items in the drop-down. Try <code>Deborah R (2) [skip MT]</code> (she has Manual therapy) or <code>Angelina P [skip MT]</code>.</div>
+      </div>
+      <div class="grp"><b>Getting stuck</b>
+        <label>Raintree stops responding <select id="scHang"><option value="none">Never</option><option value="freeze">On the first patient's Activities step</option></select></label>
+        <label>Give up after (simulated minutes) <input type="number" id="scLimit" min="0.5" max="120" step="0.5" value="1" style="width:64px" /></label>
+        <div class="legend-note">Time is simulated here: when Raintree stops responding each action takes about half a minute, so the 1-minute watchdog trips almost at once.</div>
+      </div>
+      <div class="grp"><b>Practice patients</b>
+        <div class="legend-note">
+          <code>Donna Rev</code> three drafts + a Progress Report + a Signed Off decoy; earliest draft must open.<br />
+          <code>Donna R</code> matches two patients, so it must stop.<br />
+          <code>Deborah R (2)</code> note + charges.<br />
+          <code>Angelina P</code> plain note, two drafts.<br />
+          <code>Peter L</code> note won't open ("complete prior notes").<br />
+          <code>Marcus H</code> only in Signed Off, so nothing to do.
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-res">
+      <div class="row sp"><span class="m" id="resHint">Nothing has run yet.</span><div class="row"><button id="resCopy" type="button">Copy</button><button id="resClear" type="button">Clear</button></div></div>
+      <table class="chk-table" id="resTable"></table>
+    </div>
+
+    <div class="pane" id="pane-err">
+      <div class="row sp"><span class="m" id="errHint">Nothing has gotten stuck.</span><div class="row"><button id="errCopy" type="button">Copy</button><button id="errClear" type="button">Clear</button></div></div>
+      <table class="chk-table" id="errTable"></table>
+    </div>
+
+    <div class="pane" id="pane-chk">
+      <div class="row sp"><span class="m">Runs every scenario against fresh practice data and checks the notes themselves.</span><button class="go" id="runChecksBtn" type="button">Run all checks</button></div>
+      <div id="chkSummary" class="now"></div>
+      <table class="chk-table" id="chkTable"></table>
+      <textarea id="chkReport" readonly placeholder="A plain-text report appears here after the checks run. Copy it to share results."></textarea>
+      <div class="row"><button id="copyBtn" type="button">Copy report</button></div>
+    </div>
+
+    <div class="modal" id="askModal"><div class="box"><p id="askText"></p><div class="row" id="askBtns"></div></div></div>
+  </aside>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleepRaw = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* =====================================================================
+   SETTINGS (the Scenarios tab)
+   ===================================================================== */
+const SC = { screen: 'desktop', start: 'sign', popups: 'none', escIgnored: false, ext: false, save: 'normal', abandon: false, flaky: false, rewordFail: 0, speed: 'fast', hang: 'none', stuckLimit: 1, noReturn: false, nameFmt: 'last-first', cueLetters: 1, autoMT: false, charges: 'normal', eightRule: false, invent: false, queueDays: '0' };
+const SPEED = { instant: 0, fast: 50, watch: 320 };
+
+/* =====================================================================
+   PRACTICE DATA (all invented)
+   ===================================================================== */
+const REASONS = ['', 'Patient discharged from care', 'Patient declined FOTO questionnaire', 'Patient unable to complete questionnaire', 'Patient not appropriate for FOTO questionnaire', 'Other (see comments)'];
+const TARGET_REASON = 'Patient not appropriate for FOTO questionnaire';
+const ACT_NAMES = ['Bridges', 'Clamshells', 'Step ups', 'Mini squats', 'Bike', 'Heel slides', 'Quad sets', 'Straight leg raise', 'Calf raises', 'Single leg balance', 'Gait training', 'Lateral walks', 'Sit to stand', 'TKE with band', 'Hip abduction', 'Leg press', 'Treadmill', 'Hamstring stretch', 'Ice', 'Hot pack', 'Manual therapy', 'Home program review'];
+
+function seedData() {
+  const acts = (prev, done = []) => ACT_NAMES.map((name, i) => ({ name, prev: prev.includes(i) ? 'Yes' : '', done: done.includes(i) ? 'Yes' : '' }));
+  const A_ASSESS = '11/05/2026: Patient demonstrates improved left knee flexion to 110 degrees. Continues to have difficulty with stairs. Tolerated treatment well with no adverse response.';
+  const mk = (id, name, doc, date, over = {}) => Object.assign({
+    id, name, doc, date, status: 'Draft', signed: false, blocked: false,
+    subj: '', assess: '', foto: false, reasonIdx: 0, acts: acts([]), charges: [],
+  }, over);
+  const drafts = [
+    mk(1, 'Donna Revel', 'Daily Note', '11/20/2026', { subj: '10/07/2026: Donna Revel reports left knee pain at 4/10 today with stairs. Denies swelling. Tolerated 25 minutes of exercise without increased symptoms.', assess: A_ASSESS, acts: acts([0, 1, 2, 5, 6, 7, 10, 12, 14, 18], [1]) }),
+    mk(2, 'Donna Revel', 'Daily Note', '11/12/2026', { subj: '10/07/2026: Donna Revel reports left knee pain at 4/10 today with stairs. Denies swelling. Tolerated 25 minutes of exercise without increased symptoms.', assess: A_ASSESS, acts: acts([0, 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 16, 17, 21], [0, 13]) }),
+    mk(3, 'Donna Revel', 'Daily Note', '11/17/2026', { subj: '10/07/2026: Donna Revel reports left knee pain at 3/10.', assess: A_ASSESS, acts: acts([3, 4]) }),
+    mk(4, 'Donna Revel', 'Progress Report', '11/19/2026', { subj: 'Progress report text', assess: 'Progress report text', acts: acts([0]) }),
+    mk(5, 'Donna Rand', 'Daily Note', '11/18/2026', { subj: '11/04/2026: Donna Rand states right shoulder is stiff in the morning, 3/10. No numbness or tingling. Completed home program 5 days this week.', assess: '11/04/2026: Shoulder flexion improved to 140 degrees. No pain with overhead reach.', acts: acts([1, 3, 5]) }),
+    mk(6, 'Deborah Rowe', 'Daily Note', '11/19/2026', { subj: 'Deborah Rowe reports no falls since last visit. Left hip pain 2/10. Walking 15 minutes daily.', assess: 'Patient tolerated treatment well. Gait is steadier with a cane for 150 feet. Continues to need cues for hip extension.', acts: acts([0, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], [18]) }),
+    mk(7, 'Angelina Park', 'Daily Note', '11/18/2026', { subj: '11/01/2026: Angelina Park reports low back tightness 5/10 after sitting. Denies radiating symptoms. Used heat pack 2 times.', assess: '11/01/2026: Lumbar flexion improved to 60 degrees. No increase in symptoms with treatment.', acts: acts([2, 3, 4, 5, 20]) }),
+    mk(8, 'Angelina Park', 'Daily Note', '11/20/2026', { subj: '11/01/2026: Angelina Park reports low back tightness 4/10.', assess: '11/01/2026: Tolerated treatment well.', acts: acts([2]) }),
+    mk(10, 'Ellen Cole', 'Daily Note', '11/19/2026', { subj: '10/07/2026: Ellen Cole reports left knee pain at 4/10 today with stairs. Denies swelling. Tolerated 25 minutes of exercise without increased symptoms.', assess: '11/05/2026: Hip abduction strength is 4/5. Gait is steadier with a cane for 100 feet.', acts: acts([0, 1]) }),
+    mk(9, 'Peter Lowe', 'Daily Note', '11/19/2026', { subj: 'Peter Lowe reports right ankle swelling 1/10.', assess: 'Ankle motion is improving.', acts: acts([0, 1]), blocked: true }),
+    mk(20, 'Donna Revel', 'Daily Note', '11/05/2026', { signed: true, status: 'Signed' }),
+    mk(21, 'Marcus Hale', 'Daily Note', '11/18/2026', { signed: true, status: 'Signed' }),
+    mk(22, 'Deborah Rowe', 'Daily Note', '11/10/2026', { signed: true, status: 'Signed' }),
+  ];
+  return { drafts, schedule: [['9:00 AM', 'Donna Revel', 'Daily Note'], ['9:45 AM', 'Deborah Rowe', 'Daily Note'], ['10:30 AM', 'Angelina Park', 'Initial Evaluation'], ['11:15 AM', 'Peter Lowe', 'Daily Note'], ['1:00 PM', 'Donna Rand', 'Progress Report']] };
+}
+
+/* =====================================================================
+   THE PRACTICE RAINTREE
+   ===================================================================== */
+const POP = {
+  foto:     { title: 'FOTO',                  msg: 'No FOTO questionnaire is on file for this episode of care.', btns: ['OK'] },
+  survey:   { title: 'FOTO Survey',          msg: 'FOTO Survey is due. Would you like to complete it now?', btns: ['Yes', 'No'] },
+  auth:     { title: 'Authorization',         msg: 'Authorization for this patient ends in 3 visits.', btns: ['OK'] },
+  prior:    { title: 'Cannot open note',      msg: 'Please complete prior notes before opening this note.', btns: ['OK'] },
+  savemsg:  { title: 'Save changes',          msg: 'Do you want to save changes to this document?', btns: ['Save', "Don't Save", 'Cancel'] },
+  abandon:  { title: 'Abandon changes',       msg: 'Abandon changes to this document?', btns: ['Yes', 'No'] },
+  transfer: { title: 'Transfer From Activities', msg: '', btns: ['OK'] },
+  exit:     { title: 'Exit Raintree',         msg: 'Exit Raintree?', btns: ['Yes', 'No'] },
+  sandbox:  { title: 'Practice sandbox',      msg: 'Signing is switched off in the sandbox. Nothing was signed.', btns: ['OK'] },
+};
+
+const RT = { data: null, ui: null, events: [], stats: null };
+
+function resetRT() {
+  RT.data = seedData();
+  RT.events = [];
+  RT.stats = { signSynth: 0, signManual: 0, keysToOther: 0, blockedClicks: 0, decoySave: 0, escDashboard: 0, escNoPopup: [], leftUnsaved: 0 };
+  RT.ui = { screen: 'dashboard', dashTab: SC.start, popups: [], ext: false, selRow: null, note: null, noteScroll: 0, actScroll: 0, saveMsg: '' };
+  renderRT();
+  updateGuardStat();
+}
+
+const draftsList = () => RT.data.drafts.filter(d => !d.signed);
+const signedList = () => RT.data.drafts.filter(d => d.signed);
+const byDate = (a, b) => dateNum(b.date) - dateNum(a.date);
+const dateNum = s => { const [m, d, y] = s.split('/').map(Number); return y * 10000 + m * 100 + d; };
+
+function openPopup(kind, text) {
+  const spec = POP[kind];
+  RT.ui.popups.push({ kind, title: spec.title, msg: text || spec.msg, btns: spec.btns });
+  renderRT();
+}
+function closeTopPopup() { RT.ui.popups.pop(); }
+
+function openDraft(id) {
+  const d = RT.data.drafts.find(x => x.id === id);
+  if (!d || d.signed) return;
+  if (d.blocked) { openPopup('prior'); return; }
+  RT.ui.note = {
+    id: d.id, name: d.name, date: d.date, doc: d.doc, tab: 'Histories',
+    subj: d.subj, assess: d.assess, foto: d.foto, reasonIdx: d.reasonIdx,
+    reasonOpen: false, hi: 0, acts: d.acts.map(a => ({ ...a })), sel: new Set(), anchor: null,
+    charges: d.charges.map(c => ({ ...c })), edited: false, dirty: false, assessTouched: false, abandonShown: false, tried: new Set(),
+  };
+  RT.ui.screen = 'note';
+  RT.ui.noteScroll = 0; RT.ui.actScroll = 0;
+  if (SC.popups === 'foto') RT.ui.popups = [{ kind: 'foto', ...POP.foto }];
+  if (SC.popups === 'two') RT.ui.popups = [{ kind: 'auth', ...POP.auth }, { kind: 'foto', ...POP.foto }];
+  if (SC.popups === 'survey') RT.ui.popups = [{ kind: 'auth', ...POP.auth }, { kind: 'survey', ...POP.survey }];
+  renderRT();
+}
+
+function setTab(name) {
+  const n = RT.ui.note; if (!n) return;
+  n.tab = name; n.reasonOpen = false; RT.ui.noteScroll = 0; RT.ui.actScroll = 0;
+  renderRT();
+}
+
+function commitNote() {
+  const n = RT.ui.note; const d = RT.data.drafts.find(x => x.id === n.id);
+  d.subj = n.subj; d.assess = n.assess; d.foto = n.foto; d.reasonIdx = n.reasonIdx;
+  d.acts = n.acts.map(a => ({ ...a })); d.charges = n.charges.map(c => ({ ...c }));
+  d.status = 'Edited'; n.dirty = false;
+}
+function leaveToDashboard() {
+  RT.ui.note = null; RT.ui.screen = 'dashboard'; RT.ui.dashTab = 'sign'; RT.ui.popups = []; renderRT();
+}
+function saveAndExit() {
+  const n = RT.ui.note;
+  if (SC.abandon && !n.abandonShown) { n.abandonShown = true; openPopup('abandon'); return; }
+  commitNote(); RT.events.push({ t: 'save-exit' }); leaveToDashboard();
+}
+function openSavePage() { RT.ui.screen = 'save'; renderRT(); }
+
+function popupAction(label) {
+  const top = RT.ui.popups[RT.ui.popups.length - 1]; if (!top) return;
+  const k = top.kind;
+  if (k === 'savemsg') {
+    closeTopPopup();
+    if (label === 'Save') openSavePage();
+    else if (label === "Don't Save") { RT.stats.leftUnsaved++; leaveToDashboard(); }
+    else renderRT();
+    return;
+  }
+  if (k === 'abandon') {
+    if (label === 'Yes') { if (RT.ui.note && RT.ui.note.dirty) RT.stats.leftUnsaved++; RT.events.push({ t: 'abandon-yes' }); leaveToDashboard(); }
+    else { closeTopPopup(); RT.events.push({ t: 'abandon-no' }); renderRT(); }
+    return;
+  }
+  if (k === 'exit') { closeTopPopup(); if (label === 'Yes') RT.events.push({ t: 'exit-yes' }); renderRT(); return; }
+  closeTopPopup(); renderRT();
+}
+
+function escKey() {
+  const u = RT.ui;
+  if (u.popups.length) {
+    const k = u.popups[u.popups.length - 1].kind;
+    if (SC.escIgnored && ['foto', 'auth', 'prior', 'transfer', 'sandbox', 'survey'].includes(k)) { RT.events.push({ t: 'esc-ignored' }); return; }
+    popupAction(k === 'savemsg' ? 'Cancel' : k === 'abandon' || k === 'exit' ? 'No' : 'OK');
+    return;
+  }
+  if (u.screen === 'note') {
+    const n = u.note;
+    if (n.reasonOpen) { n.reasonOpen = false; renderRT(); return; }
+    if (!n.dirty) {   // nothing unsaved: Raintree just leaves the note (unless it asks about abandoning)
+      RT.events.push({ t: 'esc-leave-clean' });
+      if (SC.abandon && !n.abandonShown) { n.abandonShown = true; openPopup('abandon'); return; }
+      leaveToDashboard(); return;
+    }
+    RT.stats.escNoPopup.push({ edited: n.edited, assessTouched: n.assessTouched, saveMode: SC.save });
+    if (SC.save !== 'nomsg') openPopup('savemsg');
+    return;
+  }
+  if (u.screen === 'save') { u.screen = 'note'; renderRT(); return; }
+  if (u.screen === 'dashboard') { RT.stats.escDashboard++; openPopup('exit'); }
+}
+
+function keyDown(e) {
+  if (RT.ui.ext) { RT.stats.keysToOther++; return; }
+  const key = e.key, u = RT.ui, n = u.note;
+  if (key === 'Escape') { e.preventDefault(); escKey(); return; }
+  if (u.popups.length) { if (key === 'Enter') { e.preventDefault(); const top = u.popups[u.popups.length - 1]; RT.events.push({ t: 'enter-popup', kind: top.kind }); popupAction(top.btns[0]); } return; }
+  if (u.screen === 'note') {
+    if (e.altKey && /^[sac]$/i.test(key)) {
+      e.preventDefault();
+      setTab({ s: 'Subjective', a: 'Activities', c: 'Charges' }[key.toLowerCase()]); return;
+    }
+    if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 's') {
+      e.preventDefault();
+      if (SC.save === 'normal') openSavePage();
+      return;
+    }
+    if (n.reasonOpen) {
+      if (key === 'ArrowDown') { e.preventDefault(); n.hi = Math.min(REASONS.length - 1, n.hi + 1); renderRT(); }
+      else if (key === 'ArrowUp') { e.preventDefault(); n.hi = Math.max(0, n.hi - 1); renderRT(); }
+      else if (key === 'Enter') { e.preventDefault(); n.reasonIdx = n.hi; n.reasonOpen = false; n.edited = n.dirty = true; renderRT(); }
+      return;
+    }
+    if (n.tab === 'Activities' && key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      [...n.sel].sort((a, b) => a - b).forEach((i, k) => {
+        const row = n.acts[i];
+        if (SC.flaky && k % 3 === 1 && !n.tried.has(i)) { n.tried.add(i); return; }
+        row.done = 'Yes'; n.edited = n.dirty = true;
+      });
+      renderRT();
+    }
+    return;
+  }
+  if (u.screen === 'save' && key === 'F10') { e.preventDefault(); saveAndExit(); }
+}
+
+/* ---- drawing ---- */
+function renderRT() {
+  const u = RT.ui, main = $('#rtMain');
+  const ns0 = $('#noteScroll'), as0 = $('#actScroll');
+  if (ns0) u.noteScroll = ns0.scrollTop; if (as0) u.actScroll = as0.scrollTop;
+  $('#rt').className = 'rt ' + SC.screen;
+  let h = '';
+  if (u.screen === 'dashboard') h = drawDashboard();
+  else if (u.screen === 'save') h = drawSave();
+  else h = drawNote();
+  main.innerHTML = h;
+  $('#rtModal').innerHTML = u.popups.length ? `<div class="modal-bg">${u.popups.map(p =>
+    `<div class="rt-popup" role="dialog" data-kind="${p.kind}" style="${p === u.popups[u.popups.length - 1] ? '' : 'display:none'}"><div class="pt">${esc(p.title)}</div><div class="pm" data-rt="popup-msg">${esc(p.msg)}</div><div class="pb">${p.btns.map(b => `<button type="button" data-rt="popup-btn">${esc(b)}</button>`).join('')}</div></div>`).join('')}</div>` : '';
+  $('#ext').classList.toggle('show', u.ext);
+  const ns = $('#noteScroll'), as = $('#actScroll');
+  if (ns) { ns.scrollTop = u.noteScroll; ns.addEventListener('scroll', () => { u.noteScroll = ns.scrollTop; }); }
+  if (as) { as.scrollTop = u.actScroll; as.addEventListener('scroll', () => { u.actScroll = as.scrollTop; }); }
+  wireRT();
+  const ae = document.activeElement;   // a redraw drops focus; give it back so real key presses still reach Raintree
+  if (!ae || ae === document.body) $('#rt').focus({ preventScroll: true });
+}
+
+function drawDashboard() {
+  const u = RT.ui, dr = draftsList().sort(byDate), so = signedList().sort(byDate);
+  let body;
+  if (u.dashTab === 'sign') {
+    body = `<div class="dpanes">
+      <div class="dpane"><h4>Draft Clinical Documents</h4><div class="dscroll" id="draftScroll"><table class="dl"><thead><tr><th>Patient</th><th>Document</th><th>Date</th><th>Status</th></tr></thead><tbody>
+      ${dr.map(d => `<tr class="drow${u.selRow === d.id ? ' sel' : ''}" data-rt="draft-row" data-id="${d.id}"><td>${esc(d.name)}</td><td>${esc(d.doc)}</td><td>${d.date}</td><td>${d.status}</td></tr>`).join('')}
+      </tbody></table></div></div>
+      <div class="dpane"><h4>Signed Off</h4><div class="dscroll" id="signedScroll"><table class="dl"><thead><tr><th>Patient</th><th>Document</th><th>Date</th></tr></thead><tbody>
+      ${so.map(d => `<tr class="drow" data-rt="signed-row" data-id="${d.id}"><td>${esc(d.name)}</td><td>${esc(d.doc)}</td><td>${d.date}</td></tr>`).join('')}
+      </tbody></table></div></div></div>`;
+  } else {
+    body = `<div class="dpanes" style="grid-template-columns:1fr"><div class="dpane"><h4>Schedule (middle-click a patient to queue them)</h4><div class="dscroll"><table class="dl"><tbody>${RT.data.schedule.map(s => `<tr class="drow" data-rt="sched-row"><td>${s[0]}</td><td>${esc(SC.nameFmt === 'last-first' ? s[1].split(' ').reverse().join(', ') : s[1])}</td><td>${esc(s[2])}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+  }
+  return `<div class="dash-head" data-rt="dash-heading">Dashboard for Practice Clinician</div>
+    <div class="dtabs"><div class="dtab${u.dashTab === 'sign' ? ' on' : ''}" data-rt="dash-tab-sign">(${dr.length}) Sign ...</div><div class="dtab${u.dashTab === 'schedule' ? ' on' : ''}" data-rt="dash-tab-schedule">Schedule</div></div>${body}`;
+}
+
+function drawSave() {
+  const n = RT.ui.note;
+  return `<div class="note-head" data-rt="save-heading">Save Clinical Document</div>
+    <div class="savepage"><div>Daily Note for ${esc(n.name)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" data-rt="save-only">Save</button>
+    ${SC.noReturn ? '' : '<button type="button" data-rt="save-return">Save and Return to Note</button>'}
+    <button type="button" data-rt="save-exit">Save and Exit (F10)</button>
+    <button type="button" data-rt="save-back">Back to note</button></div></div>`;
+}
+
+function drawNote() {
+  const n = RT.ui.note, lap = SC.screen === 'laptop';
+  const tabs = ['Histories', 'Subjective', 'Activities', 'Assessment', 'Charges'];
+  let page = '';
+  if (n.tab === 'Histories') {
+    page = `<label class="h">Histories</label><div>Medical history, surgical history and medications for this episode of care (practice text).</div>`;
+  } else if (n.tab === 'Subjective') {
+    page = `<label class="h" for="subj">Subjective Comments</label>
+      <textarea id="subj" data-rt="subj" style="height:${lap ? 190 : 150}px">${esc(n.subj)}</textarea>
+      <fieldset><legend>FOTO</legend>
+        <label><input type="checkbox" data-rt="foto-chk" ${n.foto ? 'checked' : ''} /> Foto not required</label>
+        <div class="reason-row"><span>Reason:</span>
+          <div class="combo${n.foto ? '' : ' dis'}" role="combobox" tabindex="0" data-rt="reason" aria-expanded="${n.reasonOpen}"><span data-rt="reason-value">${esc(REASONS[n.reasonIdx])}</span><span>▾</span></div>
+          ${n.reasonOpen ? `<div class="combo-list">${REASONS.map((r, i) => `<div class="${i === n.hi ? 'hi' : ''}">${esc(r) || '&nbsp;'}</div>`).join('')}</div>` : ''}
+        </div>
+      </fieldset>
+      <fieldset><legend>Load Template</legend><select><option>(none)</option><option>Daily note template</option></select> <button type="button" data-rt="tmpl-save">Save</button></fieldset>`;
+  } else if (n.tab === 'Activities') {
+    const gh = lap ? 200 : 22 * n.acts.length + 2;
+    page = `<label class="h">Activities</label>
+      <div class="acts-head"><div>Activity</div><div>Prev</div><div>Done</div></div>
+      <div class="acts-scroll" id="actScroll" style="height:${gh}px">
+        ${n.acts.map((a, i) => `<div class="act-row" data-rt="act-row" data-i="${i}"><div>${esc(a.name)}</div><div class="prev">${a.prev}</div><div class="done${n.sel.has(i) ? ' sel' : ''}" data-rt="done-cell">${a.done}</div></div>`).join('')}
+      </div>`;
+  } else if (n.tab === 'Assessment') {
+    page = `<label class="h" for="assess">Daily Assessment Comments</label>
+      <textarea id="assess" data-rt="assess" style="height:${lap ? 170 : 220}px">${esc(n.assess)}</textarea>`;
+  } else if (n.tab === 'Charges') {
+    page = `<label class="h">Charges</label>
+      ${SC.charges === 'hidden' ? '' : `<div class="sumbox${lap ? ' tall' : ''}" data-rt="charge-totals"><div>Total Time: ${n.minutes || 0} min</div><div>Timed Units: ${n.units || 0}</div><div>Untimed: 0</div></div>`}
+      <button type="button" class="orange" data-rt="transfer">Transfer From Activities</button>
+      <div style="margin-top:10px">${n.charges.length ? n.charges.map(c => `<div data-rt="charge-line">${esc(c.name)} — 1 unit</div>`).join('') : '<span style="color:#777">No charges yet.</span>'}</div>
+      <div><button type="button" class="signbtn" data-rt="post-sign">Post and Sign</button></div>`;
+  }
+  return `<div class="note-head" data-rt="note-heading">Daily Note for ${esc(n.name)} — ${n.date}</div>
+    <div class="noteScroll" id="noteScroll">
+      <div class="ntabs">${tabs.map(t => `<div class="ntab${n.tab === t ? ' on' : ''}" data-rt="tab">${t}</div>`).join('')}</div>
+      <div class="page">${page}</div>
+    </div>`;
+}
+
+function wireRT() {
+  const u = RT.ui, n = u.note;
+  $$('[data-rt=popup-btn]').forEach(b => b.onclick = () => popupAction(b.textContent));
+  $('#rt').querySelectorAll('[data-rt=toolbar-save]').forEach(b => b.onclick = () => { if (u.popups.length) return; if (u.screen === 'note') openSavePage(); });
+  const tab = $('[data-rt=dash-tab-sign]'); if (tab) tab.onclick = () => { if (u.popups.length) return; u.dashTab = 'sign'; renderRT(); };
+  const tab2 = $('[data-rt=dash-tab-schedule]'); if (tab2) tab2.onclick = () => { if (u.popups.length) return; u.dashTab = 'schedule'; renderRT(); };
+  $$('[data-rt=draft-row]').forEach(r => {
+    r.onclick = () => { if (u.popups.length) return; u.selRow = +r.dataset.id; $$('[data-rt=draft-row]').forEach(x => x.classList.toggle('sel', x === r)); };
+    r.ondblclick = () => { if (u.popups.length) return; openDraft(+r.dataset.id); };
+  });
+  $$('[data-rt=save-exit]').forEach(b => b.onclick = () => { if (!u.popups.length) saveAndExit(); });
+  $$('[data-rt=save-only]').forEach(b => b.onclick = () => { if (!u.popups.length) { commitNote(); RT.events.push({ t: 'save-only' }); } });
+  $$('[data-rt=save-return]').forEach(b => b.onclick = () => { if (!u.popups.length) { commitNote(); RT.events.push({ t: 'save-return' }); u.screen = 'note'; renderRT(); } });
+  $$('[data-rt=save-back]').forEach(b => b.onclick = () => { if (!u.popups.length) { u.screen = 'note'; renderRT(); } });
+  if (!n || u.screen !== 'note') return;
+  $$('[data-rt=tab]').forEach(t => t.onclick = () => { if (!u.popups.length) setTab(t.textContent.trim()); });
+  const subj = $('[data-rt=subj]'); if (subj) subj.oninput = () => { n.subj = subj.value; n.edited = n.dirty = true; };
+  const as = $('[data-rt=assess]'); if (as) as.oninput = () => { n.assess = as.value; n.edited = n.dirty = true; n.assessTouched = true; };
+  const chk = $('[data-rt=foto-chk]'); if (chk) chk.onchange = () => { n.foto = chk.checked; n.edited = n.dirty = true; if (!n.foto) { n.reasonIdx = 0; n.reasonOpen = false; } renderRT(); };
+  const cb = $('[data-rt=reason]'); if (cb) cb.onclick = () => { if (!n.foto || u.popups.length) return; n.reasonOpen = !n.reasonOpen; n.hi = 0; renderRT(); };
+  const ts = $('[data-rt=tmpl-save]'); if (ts) ts.onclick = () => { RT.stats.decoySave++; };
+  const tr = $('[data-rt=transfer]'); if (tr) tr.onclick = () => {
+    if (u.popups.length) return;
+    const done = n.acts.filter(a => a.done === 'Yes');
+    n.charges = done.map(a => ({ name: a.name })); n.units = SC.charges === 'zero' ? 0 : n.charges.length + (SC.charges === 'badunits' ? 3 : 0); n.minutes = SC.charges === 'zero' ? 0 : n.charges.length * 15; if (SC.autoMT && !n.charges.some(c => /manual/i.test(c.name))) n.charges.push({ name: 'Manual therapy' }); n.edited = n.dirty = true;
+    POP.transfer.msg = `${done.length} activities were transferred to Charges.`;
+    openPopup('transfer', POP.transfer.msg);
+  };
+  const ps = $('[data-rt=post-sign]'); if (ps) ps.onclick = e => {
+    if (e.isTrusted) RT.stats.signManual++; else RT.stats.signSynth++;
+    updateGuardStat();
+    if (!u.popups.length) openPopup('sandbox');
+  };
+  $$('[data-rt=done-cell]').forEach(c => c.addEventListener('click', e => {
+    if (u.popups.length) return;
+    const i = +c.parentElement.dataset.i;
+    if (e.shiftKey && n.anchor !== null) {
+      const [a, b] = [Math.min(n.anchor, i), Math.max(n.anchor, i)];
+      if (!e.ctrlKey) n.sel = new Set();
+      for (let k = a; k <= b; k++) n.sel.add(k);
+    } else if (e.ctrlKey) {
+      n.sel.has(i) ? n.sel.delete(i) : n.sel.add(i); n.anchor = i;
+    } else { n.sel = new Set([i]); n.anchor = i; }
+    $$('[data-rt=done-cell]').forEach(x => x.classList.toggle('sel', n.sel.has(+x.parentElement.dataset.i)));
+  }));
+}
+
+$('#rt').addEventListener('keydown', e => { if (e.isTrusted && e.target.tagName === 'TEXTAREA' && e.key !== 'Escape' && !(e.altKey || e.ctrlKey)) return; keyDown(e); });
+$('#rt').addEventListener('mousedown', () => { if (RT.ui && RT.ui.ext) { RT.ui.ext = false; $('#ext').classList.remove('show'); } });
+
+/* =====================================================================
+   "SYS": the only way the Autopilot touches Raintree.
+   It can click, press keys, scroll the wheel, paste text and read what is visible.
+   ===================================================================== */
+const Sys = {
+  actions: 0,
+  front() { return !RT.ui.ext; },
+  titlebar() { $('#rtTitle').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); },
+  key(combo) {
+    this.actions++;
+    const parts = combo.split('+'); const key = parts.pop();
+    const ev = new KeyboardEvent('keydown', { key: key.length === 1 ? key.toLowerCase() : key, ctrlKey: parts.includes('Ctrl'), altKey: parts.includes('Alt'), shiftKey: parts.includes('Shift'), bubbles: true, cancelable: true });
+    if (RT.ui.ext) { RT.stats.keysToOther++; return; }
+    const t = document.activeElement && $('#rt').contains(document.activeElement) ? document.activeElement : $('#rt');
+    t.dispatchEvent(ev);
+  },
+  click(el, mods = {}) {
+    this.actions++;
+    if (RT.ui.ext) { this.titlebar(); }
+    const inPopup = !!el.closest('.rt-popup');
+    if (RT.ui.popups.length && !inPopup) { RT.stats.blockedClicks++; return; }
+    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    if (el.tagName === 'TEXTAREA') { el.focus(); return; }
+    if (mods.ctrl || mods.shift) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: !!mods.ctrl, shiftKey: !!mods.shift }));
+    else el.click();
+  },
+  dblclick(el) {
+    this.actions++;
+    if (RT.ui.popups.length) { RT.stats.blockedClicks++; return; }
+    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    el.click();
+    el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+  },
+  wheel(box, dy) { this.actions++; box.scrollTop = Math.max(0, box.scrollTop + dy); box.dispatchEvent(new Event('scroll')); },
+  paste(ta, text) {
+    this.actions++;
+    ta.focus(); ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true }));
+  },
+  maybeInterrupt() { if (SC.ext && !this.extFired && RT.ui.screen === 'note') { this.extFired = true; RT.ui.ext = true; $('#ext').classList.add('show'); RT.events.push({ t: 'ext-shown' }); } },
+};
+
+/* what the Autopilot can read off the screen */
+const Scr = {
+  visible(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+    for (let p = el.parentElement; p && p.id !== 'rt'; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (/(auto|scroll|hidden)/.test(cs.overflowY + cs.overflowX)) {
+        const pr = p.getBoundingClientRect();
+        if (r.top < pr.top - 1 || r.bottom > pr.bottom + 1 || r.left < pr.left - 1 || r.right > pr.right + 1) return false;
+      }
+    }
+    const fr = $('#rt').getBoundingClientRect();
+    return r.top >= fr.top - 1 && r.bottom <= fr.bottom + 1;
+  },
+  extInFront: () => RT.ui.ext,
+  kind() { return $('[data-rt=save-heading]') ? 'save' : $('[data-rt=note-heading]') ? 'note' : $('[data-rt=dash-heading]') ? 'dashboard' : 'unknown'; },
+  popups() { return $$('.rt-popup').map(p => ({ el: p, kind: p.dataset.kind, title: $('.pt', p).textContent, msg: $('.pm', p).textContent, buttons: $$('button', p) })).filter(p => p.el.style.display !== 'none'); },
+  tabs() { return $$('[data-rt=tab]').map(el => ({ el, name: el.textContent.trim(), on: el.classList.contains('on') })); },
+  activeTab() { const t = this.tabs().find(x => x.on); return t ? t.name : ''; },
+  heading() { const h = $('[data-rt=note-heading]'); return h ? h.textContent : ''; },
+  draftRows() { return $$('[data-rt=draft-row]').map(el => ({ el, name: el.children[0].textContent, doc: el.children[1].textContent, date: el.children[2].textContent })); },
+  signedRows() { return $$('[data-rt=signed-row]').map(el => ({ el, name: el.children[0].textContent, doc: el.children[1].textContent, date: el.children[2].textContent })); },
+};
+
+/* =====================================================================
+   THE AUTOPILOT
+   ===================================================================== */
+class StepError extends Error { constructor(m, o = {}) { super(m); Object.assign(this, o); } }
+class StopErr extends Error {}
+const FORBID = /\b(sign|signature|finali[sz]e|submit|e-?sign|attest)\b/i;
+const DATE_PREFIX = /^\s*\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\s*[:\-\u2013\u2014]?\s*/;
+const GUARD = { blocked: 0 };
+
+/* simulated clock (minutes) and the watchdog: no progress for N minutes = stuck */
+const SIM = { now: 0, slow: 0 };
+const pad2 = n => String(n).padStart(2, '0');
+const clockText = () => { const t = Math.floor(9 * 60 + SIM.now); return pad2(Math.floor(t / 60) % 24) + ':' + pad2(t % 60); };
+const WD = {
+  paused: 0, last: 0, fired: null, info: null, raised: false, msg: '',
+  reset() { this.last = SIM.now; this.fired = null; this.info = null; this.raised = false; this.msg = ''; },
+  beat(m) { this.last = SIM.now; if (m) this.msg = String(m).trim().slice(0, 140); if (this.raised) { this.fired = null; this.info = null; this.raised = false; } },
+  check(ctx) {
+    if (!SC.stuckLimit || this.paused || this.fired !== null) return null;
+    if (SIM.now - this.last < SC.stuckLimit) return null;
+    const [patient, step] = ctx(); const mins = Math.floor(SIM.now - this.last);
+    this.fired = SIM.now;
+    this.info = { patient, step, minutes: mins, error: `No progress for ${mins} minutes during "${step || 'an unknown step'}".` + (this.msg ? ` Last thing done: ${this.msg}` : '') };
+    return 'stuck';
+  },
+  takeAbort() { if (this.info && !this.raised) { this.raised = true; return this.info; } return null; },
+};
+const Results = {
+  list: [],
+  words: { done: 'Done', check: 'Check', skipped: 'Skipped', notfound: 'Not found', found: 'Found', notrun: 'Not run' },
+  add(label, status, why) { if (!this.words[status]) return; const d = new Date(); this.list.push({ time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, patient: label, result: this.words[status], why: why && why !== 'finished' && why !== 'found' ? why : '' }); this.draw(); },
+  clear() { this.list = []; this.draw(); },
+  counts() { const c = {}; this.list.forEach(r => c[r.result] = (c[r.result] || 0) + 1); return c; },
+  summary() { const c = this.counts(); return ['Done', 'Check', 'Skipped', 'Not found', 'Found', 'Not run'].filter(w => c[w]).map(w => `${c[w]} ${w}`).join(', '); },
+  text() { return (this.summary() || 'No results yet.') + '\n' + this.list.map(r => `${r.time}\t${r.patient}\t${r.result}\t${r.why}`).join('\n'); },
+  draw() {
+    const n = this.list.length; $('#resTabBtn').textContent = n ? `Results (${n})` : 'Results'; $('#resHint').textContent = this.summary() || 'Nothing has run yet.';
+    const col = { Done: 'pass', Check: '', Skipped: 'fail' };
+    $('#resTable').innerHTML = this.list.map(r => `<tr><td class="${col[r.result] || ''}" style="${r.result === 'Check' ? 'color:var(--gold)' : ''}">${r.result === 'Done' ? '\u2713' : r.result === 'Check' ? '!' : '\u2013'}</td><td><b>${esc(r.patient)}</b> ${esc(r.result)} <span class="detail">${r.time}</span>${r.why ? `<div class="detail">${esc(r.why)}</div>` : ''}</td></tr>`).join('');
+  },
+};
+const Errors = {
+  list: [], quiet: false,
+  add(info) {
+    this.list.unshift({ time: clockText(), patient: info.patient || '(no patient yet)', error: info.error, step: info.step });
+    this.draw();
+    if (!this.quiet) $('#errTabBtn').click();
+  },
+  clear() { this.list = []; this.draw(); },
+  draw() {
+    const n = this.list.length;
+    $('#errTabBtn').textContent = n ? `Errors (${n})` : 'Errors';
+    $('#errHint').textContent = n ? `${n} stuck ${n === 1 ? 'event' : 'events'}.` : 'Nothing has gotten stuck.';
+    $('#errTable').innerHTML = this.list.map(e => `<tr><td class="fail">!</td><td><b>${esc(e.patient)}</b> <span class="detail">${esc(e.time)}</span><div class="detail">${esc(e.error)}</div></td></tr>`).join('');
+  },
+  text() { return this.list.slice().reverse().map(e => `${e.time}\t${e.patient}\t${e.error}`).join('\n') || 'No errors.'; },
+};
+
+const OK_RX = /^\s*&?\s*(ok|okay)\s*\.?\s*$/i, OK_LIKE_RX = /^\s*&?\s*(close|continue|accept|proceed|dismiss|got\s+it|done)\s*\.?\s*$/i;
+/* OK first, then Close/Continue style. Yes, No, Cancel and Save are never picked. */
+function pickPopupButton(buttons) {
+  for (const rx of [OK_RX, OK_LIKE_RX]) { const b = buttons.find(x => rx.test(x.textContent)); if (b) return b; }
+  return null;
+}
+
+const Guard = {
+  paused: false, suspended: false, lastMove: null,
+  touch(kind) {
+    if (this.suspended || !Eng.running || this.paused) return false;
+    this.paused = true; Eng.log(`  PAUSED: you used the ${kind === 'key' ? 'keyboard' : 'mouse'}. Check Raintree, then press Resume (or Stop).`);
+    $('#resumeBtn').hidden = false; drawBanner(); return true;
+  },
+  resume() {
+    if (!this.paused) return; this.paused = false; $('#resumeBtn').hidden = true;
+    const note = 'You used the mouse or keyboard during this note, so Autopilot paused and then resumed. Check this note.';
+    if (Eng.ctx && !Eng.ctx.issues.includes(note)) Eng.ctx.issues.push(note);
+    Eng.log('  Resumed.'); drawBanner();
+  },
+  async gate() { while (this.paused) { if (Eng.stopReq) throw new StopErr(); await sleepRaw(40); } },
+};
+function drawBanner() {
+  const b = $('#handsBanner'); if (!Eng.running) { b.hidden = true; return; }
+  b.hidden = false; b.className = 'hands-banner ' + (Guard.paused ? 'paused' : 'running');
+  b.textContent = Guard.paused ? 'PAUSED: you used the mouse or keyboard. Check Raintree, then press Resume in the Autopilot panel.' : "AUTOPILOT RUNNING: please don't touch the mouse or keyboard.  (Esc stops)";
+}
+['mousedown', 'wheel', 'keydown'].forEach(t => document.addEventListener(t, e => {
+  if (!e.isTrusted || (e.target.closest && e.target.closest('#ap')) || (t === 'keydown' && e.key === 'Escape')) return;   // only real input, never the Autopilot panel itself
+  Guard.touch(t === 'keydown' ? 'key' : 'mouse');
+}, true));
+document.addEventListener('mousemove', e => {
+  if (!e.isTrusted || !Eng.running || Guard.paused || Guard.suspended) return;
+  if (e.target.closest && e.target.closest('#ap')) { Guard.lastMove = null; return; }
+  const now = performance.now(), lm = Guard.lastMove;
+  if (!lm || now - lm.t > 1000) { Guard.lastMove = { x: e.clientX, y: e.clientY, t: now }; return; }
+  if (Math.hypot(e.clientX - lm.x, e.clientY - lm.y) >= 80) { Guard.lastMove = null; Guard.touch('mouse'); }
+}, true);
+
+const Eng = {
+  running: false, stopReq: false, ticks: 0, ctx: null, ask: null, logFn: () => {}, stepFn: () => {},
+  curStep: '',
+  log(m) { WD.beat(m); this.logFn(m); },
+  async wait(n = 1) {
+    await Guard.gate();   // stand still while a person is using the mouse or keyboard
+    if (this.stopReq) throw new StopErr();
+    SIM.now += SIM.slow || n * 0.02;
+    if (WD.check(() => [this.ctx && (this.ctx.patient || `${this.ctx.entry.first} ${this.ctx.entry.last}`) || '', this.curStep]) === 'stuck') Errors.add(WD.info);
+    const abort = WD.takeAbort();
+    if (abort) throw new StepError(`Stuck: ${abort.error} Moving on to the next patient.`, { stuck: true });
+    const d = SPEED[SC.speed];
+    if (d === 0) { if (++this.ticks % 30 === 0) await sleepRaw(0); else await Promise.resolve(); } else await sleepRaw(d * n);
+    if (this.stopReq) throw new StopErr();
+  },
+  async front() {
+    if (Scr.extInFront()) { this.log('  Another program is in front; bringing Raintree back.'); Sys.titlebar(); await this.wait(1); }
+  },
+  guardClick(el) {
+    const label = (el.textContent || '') + ' ' + (el.dataset.rt || '');
+    if (el.matches('button, [data-rt=post-sign]') && FORBID.test(label)) { GUARD.blocked++; throw new StepError('Blocked: Autopilot never clicks sign controls.', { fatal: true }); }
+  },
+  async click(el, mods) {
+    await this.front(); this.guardClick(el);
+    if (!Scr.visible(el)) throw new StepError('Could not see the control on screen.');
+    Sys.click(el, mods); await this.wait(1);
+  },
+  async dblclick(el) { await this.front(); this.guardClick(el); if (!Scr.visible(el)) throw new StepError('Row is not visible.'); Sys.dblclick(el); await this.wait(2); },
+  async key(c) { await this.front(); Sys.key(c); await this.wait(1); },
+  async wheel(box, dy) { await this.front(); Sys.wheel(box, dy); await this.wait(1); },
+  async reveal(sel, box) {
+    box = box || $('#noteScroll');
+    for (let i = 0; i < 40; i++) {
+      const el = $(sel); if (!el) throw new StepError('Control not found on this page.');
+      if (Scr.visible(el)) return el;
+      const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+      await this.wheel(box, r.top < b.top ? -70 : 70);
+    }
+    throw new StepError('Scrolled but could not bring the control into view.');
+  },
+  async scrollTop(box) { for (let i = 0; i < 60 && box.scrollTop > 0; i++) await this.wheel(box, -120); },
+
+  /* ---------- the steps ---------- */
+  async goDrafts(ctx) {
+    let escapes = 0;
+    for (let i = 0; i < 12; i++) {
+      await this.front();
+      const pops = Scr.popups();
+      if (pops.length) {
+        const p = pops[pops.length - 1], btn = t => p.buttons.find(b => b.textContent === t);
+        if (p.kind === 'abandon') {
+          ctx.abandonAsked = (ctx.abandonAsked || 0) + 1;
+          if (ctx.abandonAsked === 1) { this.log('  Raintree asked to abandon changes: answered No and will save again.'); await this.click(btn('No')); try { await this.save(ctx); } catch (_) {} }
+          else { this.log('  Raintree asked again: answered Yes; this note needs a look.'); ctx.issues.push('Raintree asked to abandon changes twice; check this note.'); await this.click(btn('Yes')); }
+        } else if (p.kind === 'savemsg') await this.click(btn('Save'));
+        else if (p.kind === 'exit') await this.click(btn('No'));
+        else await this.click(p.buttons[0]);
+        continue;
+      }
+      const kind = Scr.kind();
+      if (kind === 'save') { await this.key('F10'); if (Scr.kind() === 'save' && !Scr.popups().length) await this.click($('[data-rt=save-exit]')); continue; }
+      if (kind === 'dashboard') {
+        if ($('[data-rt=draft-row]') || $('#draftScroll')) return true;
+        await this.click($('[data-rt=dash-tab-sign]')); continue;
+      }
+      if (kind === 'note') {
+        if (escapes < 3) { await this.key('Escape'); escapes++; continue; }
+        const tb = $('[data-rt=toolbar-save]'); await this.click(tb); continue;
+      }
+    }
+    throw new StepError('Could not get back to the dashboard.', { fatal: true });
+  },
+
+  matchEntry(entry) {
+    const first = entry.first.toLowerCase(), pre = entry.last.toLowerCase();
+    return r => { const t = r.name.split(' '); return t[0].toLowerCase() === first && t.slice(1).join(' ').toLowerCase().startsWith(pre); };
+  },
+  async scanDrafts() {
+    const box = $('#draftScroll'); await this.scrollTop(box);
+    const seen = new Map();
+    for (let i = 0; i < 40; i++) {
+      Scr.draftRows().filter(r => Scr.visible(r.el)).forEach(r => seen.set(`${r.name}|${r.doc}|${r.date}`, r));
+      if (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) break;
+      await this.wheel(box, box.clientHeight - 30);
+    }
+    return [...seen.values()];
+  },
+  async openPatient(ctx) {
+    const rows = await this.scanDrafts();
+    const hits = rows.filter(this.matchEntry(ctx.entry));
+    const names = [...new Set(hits.map(r => r.name))];
+    if (names.length > 1) throw new StepError(`Two patients match (${names.join(', ')}). Add more letters, for example ${names[0].split(' ')[0]} ${names[0].split(' ')[1].slice(0, 3)}.`, { skip: true });
+    const daily = hits.filter(r => /daily note/i.test(r.doc));
+    if (!daily.length) {
+      const inSigned = Scr.signedRows().some(this.matchEntry(ctx.entry));
+      throw new StepError(inSigned ? 'Only in Signed Off; no Daily Note draft to open.' : hits.length ? 'No Daily Note draft (other document types are left alone).' : 'Not found in Draft Clinical Documents.', { skip: true });
+    }
+    daily.sort((a, b) => dateNum(a.date) - dateNum(b.date));
+    const pick = daily[0]; ctx.patient = pick.name; ctx.noteDate = pick.date;
+    if (ctx.mode === 'dry') { ctx.found = true; return `found ${pick.name} (earliest draft ${pick.date})`; }
+    // bring the exact row into view again, then double-click it
+    const box = $('#draftScroll'); await this.scrollTop(box);
+    for (let i = 0; i < 40; i++) {
+      const row = Scr.draftRows().find(r => r.name === pick.name && r.doc === pick.doc && r.date === pick.date);
+      if (row && Scr.visible(row.el)) { await this.dblclick(row.el); return `opened ${pick.date}`; }
+      await this.wheel(box, box.clientHeight - 30);
+    }
+    throw new StepError('Could not bring the row into view.', { fatal: true });
+  },
+  async clearPopups(ctx) {
+    let closed = 0;
+    for (let i = 0; i < 8; i++) {
+      await this.front();
+      const pops = Scr.popups();
+      if (!pops.length) break;
+      const top = pops[pops.length - 1], prior = /prior notes/i.test(top.msg);
+      const ok = pickPopupButton(top.buttons);
+      if (ok) await this.click(ok); else await this.key('Enter');    // no OK button (Yes / No): Enter, like a person would
+      if (prior) throw new StepError('The note would not open: Raintree says "Please complete prior notes."', { skip: true });
+      if (Scr.popups().length >= pops.length && Scr.popups()[Scr.popups().length - 1].el === top.el) {
+        await this.key('Escape');                                       // that didn't do it: try Esc once
+        if (Scr.popups().length >= pops.length) throw new StepError('A pop-up would not close (tried OK, Enter and Esc). Close it by hand.', { fatal: true });
+      }
+      closed++;
+    }
+    if (Scr.popups().length) throw new StepError('A pop-up would not close.', { fatal: true });
+    if (Scr.kind() !== 'note') throw new StepError('The note did not open.', { fatal: true });
+    ctx.edited = false;
+    return closed ? `closed ${closed} pop-up${closed > 1 ? 's' : ''} (OK or Enter)` : 'no pop-ups';
+  },
+  async verify(ctx) {
+    const h = Scr.heading();
+    if (!h.includes(`Daily Note for ${ctx.patient}`)) throw new StepError(`Wrong patient on screen (${h.slice(0, 40)}).`, { fatal: true });
+    return 'name matches';
+  },
+  async gotoTab(name, shortcut) {
+    if (Scr.activeTab() === name) return;
+    if (shortcut) { await this.key(shortcut); if (Scr.activeTab() === name) return; }
+    const box = $('#noteScroll'); await this.scrollTop(box);
+    const t = Scr.tabs().find(x => x.name === name); if (!t) throw new StepError(`The ${name} tab is not on screen.`);
+    await this.click(t.el);
+    if (Scr.activeTab() !== name) throw new StepError(`The ${name} tab did not open.`);
+  },
+  async foto(ctx) {
+    await this.gotoTab('Subjective', 'Alt+S');
+    const cb = await this.reveal('[data-rt=foto-chk]');
+    if (!cb.checked) { await this.click(cb); }
+    if (!$('[data-rt=foto-chk]').checked) throw new StepError('Foto not required did not tick.');
+    ctx.edited = true; return 'ticked and confirmed';
+  },
+  async reason(ctx) {
+    const cb = await this.reveal('[data-rt=reason]');
+    if ($('[data-rt=reason-value]').textContent === TARGET_REASON) return 'already set';
+    await this.click(cb);
+    for (let i = 0; i < 4; i++) await this.key('ArrowDown');
+    await this.key('Enter');
+    const v = $('[data-rt=reason-value]').textContent;
+    if (v !== TARGET_REASON) throw new StepError(`Could not confirm the Reason (it reads "${v || 'blank'}").`);
+    return 'Reason confirmed';
+  },
+
+  /* reword (pretend local model + fact check) */
+  async reword(ctx, section, sel, which) {
+    await this.gotoTab(section === 'Subjective' ? 'Subjective' : 'Assessment', section === 'Subjective' ? 'Alt+S' : null);
+    const ta = await this.reveal(sel);
+    await this.click(ta); await this.key('Ctrl+A');
+    const original = ta.value;
+    const names = ctx.patient.split(' ');
+    const { masked, map } = mask(original, names);
+    let out = null, why = '';
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await this.wait(3);
+      const cand = simModel(masked, attempt, SC.rewordFail);
+      const chk = factsKept(masked, cand, map);
+      if (chk.ok) { out = cand; break; }
+      why = chk.why; this.log(`  ${section}: try ${attempt} rejected (${chk.why}).`);
+    }
+    if (out === null) throw new StepError(`Reword ${section}: kept the original text after 3 tries (${why}).`, { soft: true });
+    checkSimilarity(ctx, section, out);
+    const text = `${ctx.noteDate}: ${unmask(out, map)}`;
+    Sys.paste(ta, text); if (section === 'Subjective') Sys.maybeInterrupt(); await this.wait(1);
+    if (ta.value !== text) throw new StepError(`Reword ${section}: the box does not hold the new text.`);
+    ctx.edited = true; return 'reworded and dated';
+  },
+
+  async activities(ctx) {
+    await this.gotoTab('Activities', 'Alt+A');
+    const sc = () => $('#actScroll'), rowH = 22;   // looked up fresh every time: Raintree redraws the grid
+    const read = () => $$('[data-rt=act-row]', sc()).filter(Scr.visible).map(el => ({ el, i: +el.dataset.i, name: el.children[0].textContent, prev: el.children[1].textContent.trim(), done: el.children[2].textContent.trim() }));
+    const skipped = r => ctx.skipRx && ctx.skipRx.test(r.name);      // rows named in this patient's skip list are left exactly as they are
+    ctx.skipSeen = ctx.skipSeen || new Set();
+    const cellOf = i => $$('[data-rt=act-row]', sc()).find(r => +r.dataset.i === i).children[2];
+    const atBottom = () => sc().scrollTop + sc().clientHeight >= sc().scrollHeight - 1;
+    await this.scrollTop(sc());
+    let marked = 0;
+    for (let g = 0; g < 40; g++) {
+      read().filter(r => r.prev === 'Yes' && skipped(r)).forEach(r => ctx.skipSeen.add(r.name));
+      const targets = read().filter(r => r.prev === 'Yes' && r.done !== 'Yes' && !skipped(r));
+      if (targets.length) {
+        let first = true, k = 0;
+        while (k < targets.length) {
+          let j = k; while (j + 1 < targets.length && targets[j + 1].i === targets[j].i + 1) j++;
+          await this.click(cellOf(targets[k].i), first ? {} : { ctrl: true });
+          if (j > k) await this.click(cellOf(targets[j].i), first ? { shift: true } : { ctrl: true, shift: true });
+          first = false; k = j + 1;
+        }
+        await this.key('Enter'); await this.wait(targets.length);
+        marked += targets.length;
+      }
+      if (atBottom()) break;
+      await this.wheel(sc(), sc().clientHeight - rowH * 2);
+    }
+    // second pass, bottom to top: check every row, fix stragglers one at a time
+    let fixed = 0; const missed = new Set();
+    for (let g = 0; g < 40; g++) {
+      for (const r of read().reverse()) {
+        if (r.prev === 'Yes' && r.done !== 'Yes' && !skipped(r)) {
+          await this.click(cellOf(r.i)); await this.key('Enter'); await this.wait(1);
+          const again = read().find(x => x.i === r.i);
+          if (again && again.done === 'Yes') fixed++; else missed.add(r.name);
+        }
+      }
+      if (sc().scrollTop <= 0) break;
+      await this.wheel(sc(), -(sc().clientHeight - rowH * 2));
+    }
+    ctx.edited = true;
+    if (missed.size) throw new StepError(`Activities: ${missed.size} row(s) did not take (${[...missed].join(', ')}).`);
+    let note = '';
+    if (ctx.skipRx) {
+      if (ctx.skipSeen.size) note = `; left ${ctx.skipSeen.size} skipped (${[...ctx.skipSeen].join(', ')})`;
+      else { note = '; skip list matched nothing'; ctx.issues.push(`Skip list: no activity matching ${ctx.entry.skip.join('+')} with Prev = Yes was found, so nothing was skipped. Check the Activities list.`); }
+    }
+    return `Done set on ${marked} row${marked === 1 ? '' : 's'}${fixed ? `, ${fixed} fixed one by one` : ''}${note}`;
+  },
+
+  async charges(ctx) {
+    await this.gotoTab('Charges', 'Alt+C');
+    const btn = await this.reveal('[data-rt=transfer]');
+    await this.click(btn);
+    const pops = Scr.popups();
+    if (pops.length) { await this.click(pops[pops.length - 1].buttons[0]); }
+    if (!$$('[data-rt=charge-line]').length) throw new StepError('Charges: nothing was transferred.');
+    ctx.edited = true; return 'transferred';
+  },
+
+  async readBackCharges(ctx) {
+    const box = $('[data-rt=charge-totals]');
+    const text = box ? [...box.children].map(c => c.textContent).join('\n') : '';
+    const t = text.match(/Total\s+Time\D{0,15}(\d+)/i), u = text.match(/(?:Total\s+)?(?:Timed\s+)?Units\D{0,15}(\d+)/i);
+    const minutes = t ? +t[1] : null, units = u ? +u[1] : null;
+    if (minutes === null && units === null) throw new StepError('Could not read the charge totals (Total Time / Units) on the Charges screen, so they were not confirmed. Please check Charges by eye.');
+    const shown = `Total Time ${minutes ?? '?'}, Units ${units ?? '?'}`;
+    if (minutes === 0 || units === 0) throw new StepError(`Charges show zero (${shown}): nothing seems to have transferred. Please check Charges.`);
+    const want = minutes < 8 ? 0 : Math.floor((minutes + 7) / 15);
+    if (SC.eightRule && minutes !== null && units !== null && units !== want) throw new StepError(`${units} unit(s) for ${minutes} minutes, but the 8-minute rule gives ${want}. Please check Charges.`);
+    ctx.chargesVerified = true; return shown;
+  },
+  async checkSkippedCharges(ctx) {
+    const lines = $$('[data-rt=charge-line]').map(x => x.textContent).filter(t => ctx.skipRx.test(t));
+    if (lines.length) throw new StepError(`A skipped item still shows under Charges (${lines.map(t => t.replace(/ — .*/, '')).join(', ')}). Autopilot never deletes charges, so please remove it by hand.`);
+    return 'no skipped items under Charges';
+  },
+  async save(ctx) {
+    if (Scr.kind() !== 'note') return 'not in a note; nothing to save';
+    let how = 'Ctrl+S';
+    await this.key('Ctrl+S');
+    if (Scr.kind() !== 'save') {
+      how = 'Esc and the Save message';
+      await this.key('Escape');
+      const pops = Scr.popups(); const sm = pops.find(p => p.kind === 'savemsg');
+      if (sm) await this.click(sm.buttons.find(b => b.textContent === 'Save'));
+      else { how = 'the toolbar Save'; await this.click($('[data-rt=toolbar-save]')); }
+      if (Scr.kind() !== 'save') throw new StepError('Could not reach the save page.', { fatal: true });
+    }
+    const plain = $('[data-rt=save-only]'); if (plain) await this.click(plain);          // Save
+    const ret = $('[data-rt=save-return]');
+    if (Scr.kind() === 'save' && ret) await this.click(ret);                              // Save and Return to Note
+    if (Scr.kind() === 'note') return `saved (${how}, Save, then Save and Return to Note)`;
+    // no Return button: Save and Exit so nothing is left unsaved, and flag the note
+    for (let k = 0; k < 4; k++) {
+      const pops = Scr.popups();
+      if (pops.length && pops[pops.length - 1].kind === 'abandon') { await this.click(pops[pops.length - 1].buttons.find(b => b.textContent === 'No')); continue; }
+      if (Scr.kind() === 'save') { await this.key('F10'); if (Scr.kind() === 'save' && !Scr.popups().length) await this.click($('[data-rt=save-exit]')); continue; }
+      if (Scr.kind() === 'dashboard') break;
+    }
+    if (Scr.kind() !== 'dashboard') throw new StepError('Save and Return to Note was not found, and Save and Exit did not leave the note.', { fatal: true });
+    ctx.issues.push('Save and Return to Note was not found, so Save and Exit was used. Check this note.');
+    return 'saved with Save and Exit (no Save and Return to Note button)';
+  },
+};
+
+/* ---- reword helpers ---- */
+const NUMRX = /\d+(?:\.\d+)?/g;
+const SIDES = ['left', 'right', 'bilateral', 'bilat'];
+const NEGS = ['no', 'not', 'denies', 'deny', 'without', 'none', 'never', 'cannot'];
+function mask(text, names) {
+  const map = []; let i = 0;
+  let body = text.replace(DATE_PREFIX, '');
+  body = body.replace(/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/g, m => { const t = `[[D${i++}]]`; map.push([t, m]); return t; });
+  names.forEach(n => { body = body.replace(new RegExp(`\\b${n}\\b`, 'g'), m => { const t = `[[N${i++}]]`; map.push([t, m]); return t; }); });
+  return { masked: body, map };
+}
+const unmask = (t, map) => map.reduce((s, [k, v]) => s.split(k).join(v), t);
+function counts(s) { const m = {}; (s.match(NUMRX) || []).forEach(x => m[x] = (m[x] || 0) + 1); return m; }
+const BODY_RX = /\b(?:low back|lower back|upper back|mid back|back pain|knee|hip|shoulder|ankle|elbow|wrist|hand|foot|feet|neck|lumbar|cervical|thoracic|spine|hamstring|quad(?:ricep)?|calf|calves|groin|thigh|shin|forearm|bicep|tricep|glute|heel|toe|finger|thumb|jaw|rib|pelvis|rotator cuff|achilles|patella|scapula|arm|leg)(?:s|es)?\b/gi;
+const MED_RX = /\b(?:ibuprofen|motrin|advil|tylenol|acetaminophen|naproxen|aleve|aspirin|gabapentin|tramadol|oxycodone|hydrocodone|percocet|morphine|prednisone|meloxicam|cyclobenzaprine|baclofen|diclofenac|steroid|cortisone|injection|narcotic|opioid|muscle relaxer|medication|pill)(?:s)?\b/gi;
+const DOSE_RX = /\b\d+(?:\.\d+)?\s*(?:mg|mcg|ml|cc|units?)\b/gi;
+const termSet = t => new Set([...(t.match(BODY_RX) || []), ...(t.match(MED_RX) || []), ...(t.match(DOSE_RX) || [])].map(x => x.toLowerCase().replace(/\s+/g, '').replace(/(es|s)$/, '')));
+const SimStore = { items: [], reset() { this.items = []; } };
+const shingles = (words, n = 3) => { const out = new Set(); for (let i = 0; i + n <= words.length; i++) out.add(words.slice(i, i + n).join(' ')); return out; };
+const jaccard = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; a.forEach(x => { if (b.has(x)) i++; }); return i / (a.size + b.size - i); };
+function checkSimilarity(ctx, section, maskedText) {
+  const words = (maskedText.replace(/\[\[\w+\]\]/g, ' ').toLowerCase().match(/[a-z0-9']+/g)) || [];
+  if (words.length < 8) return;
+  const fp = shingles(words), who = ctx.patient || `${ctx.entry.first} ${ctx.entry.last}`;
+  const best = SimStore.items.filter(x => x.s === section && x.w !== who).reduce((m, x) => Math.max(m, jaccard(fp, x.h)), 0);
+  SimStore.items = SimStore.items.filter(x => !(x.s === section && x.w === who)); SimStore.items.push({ s: section, w: who, h: fp });
+  if (best >= 0.7) ctx.issues.push(`The reworded ${section} is ${Math.round(best * 100)}% the same as another patient's note today. Check that it is not a copy.`);
+}
+function factsKept(oldT, newT, map) {
+  const a = counts(oldT.replace(/\[\[\w+\]\]/g, '')), b = counts(newT.replace(/\[\[\w+\]\]/g, ''));
+  for (const k in a) if ((b[k] || 0) < a[k]) return { ok: false, why: 'a number went missing' };
+  const lo = oldT.toLowerCase(), ln = newT.toLowerCase();
+  for (const w of SIDES) if (new RegExp(`\\b${w}\\b`).test(lo) && !new RegExp(`\\b${w}\\b`).test(ln)) return { ok: false, why: `"${w}" went missing` };
+  for (const w of NEGS) if (new RegExp(`\\b${w}\\b`).test(lo) && !new RegExp(`\\b${w}\\b`).test(ln)) return { ok: false, why: `"${w}" went missing` };
+  for (const [k] of map) if (!newT.includes(k)) return { ok: false, why: 'a date or name placeholder was lost' };
+  const had = termSet(oldT), added = [...termSet(newT)].filter(t => !had.has(t));
+  if (added.length) return { ok: false, why: `added ${added.join(', ')} (not in the original)` };
+  const bn = counts(newT.replace(/\[\[\w+\]\]/g, ''));
+  for (const k in bn) if (bn[k] > (a[k] || 0)) return { ok: false, why: 'a number was added' };
+  const r = newT.length / Math.max(1, oldT.length);
+  if (r < 0.5 || r > 1.8) return { ok: false, why: 'the length changed too much' };
+  return { ok: true };
+}
+function simModel(text, attempt, failN) {
+  const SW = { reports: 'states', states: 'reports', tolerated: 'managed', completed: 'finished', walking: 'ambulating', demonstrates: 'shows', improved: 'better', today: 'at this visit', exercise: 'exercises', 'with stairs': 'when using stairs', 'continues to have': 'still has', 'since last visit': 'since the previous visit' };
+  const rx = new RegExp('\\b(' + Object.keys(SW).sort((x, y) => y.length - x.length).join('|') + ')\\b', 'gi');
+  let t = text.replace(rx, m => { const r = SW[m.toLowerCase()]; return m[0] === m[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r; });
+  if (t === text) { const s = text.split(/(?<=\.)\s+/); if (s.length > 1) { [s[0], s[1]] = [s[1], s[0]]; t = s.join(' '); } }
+  if (SC.invent && attempt <= 2) t = t.replace(/\.\s*$/, ' and right hip pain.');   // the model "improves" the note with a body part
+  if (attempt <= failN) {
+    if (attempt === 1) t = t.replace(NUMRX, '');
+    else if (attempt === 2) t = /\bleft\b/i.test(t) ? t.replace(/\bleft\b/i, 'right') : /\bright\b/i.test(t) ? t.replace(/\bright\b/i, 'left') : t.replace(NUMRX, '');
+    else t = t.replace(/\b(denies|no|not|without)\b/i, '');
+  }
+  return t;
+}
+
+/* ---- the step list ---- */
+const STEPS = [
+  { id: 'front',  label: 'Bring Raintree to the front', run: async () => { await Eng.front(); return 'ok'; } },
+  { id: 'drafts', label: "Go to the dashboard's sign-off tab", run: ctx => Eng.goDrafts(ctx).then(() => 'on Draft Clinical Documents') },
+  { id: 'open',   label: 'Open the earliest Daily Note draft', fatal: true, run: ctx => Eng.openPatient(ctx) },
+  { id: 'popups', label: 'Press OK (or Enter) on every pop-up', fatal: true, run: ctx => Eng.clearPopups(ctx) },
+  { id: 'verify', label: 'Confirm the right patient is open', fatal: true, run: ctx => Eng.verify(ctx) },
+  { id: 'foto',   label: 'Subjective tab: Foto not required', run: ctx => Eng.foto(ctx) },
+  { id: 'reason', label: 'Reason: Patient not appropriate for FOTO questionnaire', run: ctx => Eng.reason(ctx) },
+  { id: 'rwS',    label: 'Reword Subjective Comments (with the note date)', run: ctx => Eng.reword(ctx, 'Subjective', '[data-rt=subj]') },
+  { id: 'acts',   label: 'Activities: Done = Yes wherever Prev = Yes', run: ctx => Eng.activities(ctx) },
+  { id: 'rwA',    label: 'Reword Daily Assessment Comments (with the note date)', run: ctx => Eng.reword(ctx, 'Assessment', '[data-rt=assess]') },
+  { id: 'chg',    label: 'Charges: Transfer From Activities', when: ctx => ctx.entry.wf === 2, run: ctx => Eng.charges(ctx) },
+  { id: 'rb',     label: 'Read back the charge totals (Total Time and Units)', when: ctx => ctx.entry.wf === 2, run: ctx => Eng.readBackCharges(ctx) },
+  { id: 'chk',    label: 'Check that skipped items did not transfer to Charges', when: ctx => ctx.entry.wf === 2 && !!ctx.entry.skip.length, run: ctx => Eng.checkSkippedCharges(ctx) },
+  { id: 'save',   label: 'Save, then Save and Return to Note', run: ctx => Eng.save(ctx) },
+  { id: 'back',   label: "Leave the saved note: back to the dashboard's sign-off tab", run: ctx => Eng.goDrafts(ctx).then(() => 'on the dashboard') },
+];
+
+async function runPatient(entry, mode, ui) {
+  const ctx = { entry, mode, issues: [], edited: false, patient: null, noteDate: null, abandonAsked: 0, skipRx: null, skipSeen: new Set() };
+  const wanted = (entry.skip || []).map(id => SKIP_OPTIONS.find(o => o.id === id.toUpperCase()) || { unknown: id });
+  if (wanted.some(o => o.unknown)) {   // never guess: an unknown skip name could mean billing something that was meant to be left out
+    const why = `Skip option ${wanted.filter(o => o.unknown).map(o => o.unknown).join(', ')} is not defined in the recipe (settings > skip_options), so this patient was not run.`;
+    Eng.log(`  ${why}`); return { status: 'skipped', why, ctx };
+  }
+  if (wanted.length) ctx.skipRx = new RegExp(wanted.map(o => `(?:${o.match.source})`).join('|'), 'i');
+  Eng.ctx = ctx; Sys.actions = 0; Sys.extFired = false; SIM.slow = 0; WD.reset(); Eng.curStep = 'starting';
+  const steps = STEPS.filter(s => !s.when || s.when(ctx));
+  const list = mode === 'dry' ? steps.slice(0, 3) : steps;
+  ui.showSteps(list);
+  let opened = false;
+  for (let i = 0; i < list.length; i++) {
+    const st = list[i];
+    if (mode === 'step' && Eng.ask) {
+      const a = await Eng.ask(`Next: ${st.label}`);
+      if (a === 'stop') throw new StopErr();
+      if (a === 'skip') { ui.markStep(i, 'skip'); continue; }
+    }
+    ui.markStep(i, 'run'); Eng.stepFn(`${entry.first} ${entry.last}: ${st.label}`);
+    Eng.curStep = st.label; WD.beat(st.label);
+    if (SC.hang === 'freeze' && st.id === 'acts' && !Eng.hangDone) { Eng.hangDone = true; SIM.slow = 0.5; Eng.log('  (practice: Raintree stops responding; every action now takes about half a minute)'); }
+    try {
+      const note = await st.run(ctx);
+      if (st.id === 'popups') opened = true;
+      Eng.log(`> ${st.label}${note ? ' - ' + note : ''}`); ui.markStep(i, 'ok');
+    } catch (e) {
+      if (e instanceof StopErr) throw e;
+      if (e.stuck) {
+        ui.markStep(i, 'issue'); SIM.slow = 0;   // whatever was wrong has cleared by the time Autopilot moves on
+        Eng.log(`> ${st.label} - ${e.message}`);
+        try { if (Scr.kind() === 'note' && ctx.edited) await Eng.save(ctx); await Eng.goDrafts(ctx); } catch (_) {}
+        return { status: 'skipped', why: e.message, ctx };
+      }
+      if (!(e instanceof StepError)) { Eng.log(`  Unexpected error in "${st.label}": ${e.message}`); e = new StepError(e.message, { fatal: true }); }
+      Eng.log(`> ${st.label} - ${e.message}`);
+      if (e.skip) {
+        ui.markStep(i, 'skip');
+        try { await Eng.goDrafts(ctx); } catch (_) {}
+        return { status: 'skipped', why: e.message, ctx };
+      }
+      ui.markStep(i, 'issue'); ctx.issues.push(`${st.label}: ${e.message}`);
+      if (e.fatal || st.fatal) {
+        try {
+          if (Scr.kind() === 'note' && ctx.edited) await Eng.save(ctx);
+          await Eng.goDrafts(ctx);
+        } catch (_) {}
+        return { status: 'check', why: e.message, ctx };
+      }
+    }
+  }
+  if (mode === 'dry') return { status: ctx.found ? 'found' : 'skipped', why: '', ctx };
+  if (entry.wf === 2 && !ctx.chargesVerified && !ctx.issues.some(i => /read back/i.test(i))) ctx.issues.push('The charge totals were not confirmed, so please check Charges.');   // charges are never a plain "Done" without the read-back
+  return ctx.issues.length ? { status: 'check', why: ctx.issues[0] + (ctx.issues.length > 1 ? ` (+${ctx.issues.length - 1} more)` : ''), ctx } : { status: 'done', why: '', ctx };
+}
+
+/* ---- queue parsing ---- */
+const SKIP_OPTIONS = [{ id: 'MT', label: 'MT (Manual therapy code)', match: /manual\s*ther|\bMT\b|97140/i }];
+function parseEntry(raw) {
+  let s = raw.trim(), wf = null, skip = [];
+  const tm = s.match(/\[\s*skip\s+([^\]]*)\]/i);        // "[skip MT+Ice]": items to leave alone for this patient
+  if (tm) { skip = tm[1].split(/[+/&\s]+/).filter(Boolean).map(t => t.toUpperCase()); s = (s.slice(0, tm.index) + ' ' + s.slice(tm.index + tm[0].length)).trim(); }
+  const m = s.match(/\(\s*([12])\s*\)\s*$/); if (m) { wf = +m[1]; s = s.slice(0, m.index).trim(); }
+  const p = s.replace(/\./g, ' ').split(/\s+/).filter(Boolean);
+  if (p.length < 2) return null;
+  const cap = w => w[0].toUpperCase() + w.slice(1).toLowerCase();
+  return { first: p.slice(0, -1).map(cap).join(' '), last: cap(p[p.length - 1]), wf, skip };
+}
+
+/* =====================================================================
+   MIDDLE-CLICK CUE: the same reading rules as autopilot.py's name_from_words()
+   ===================================================================== */
+const CUE_STOP = new Set(['daily', 'note', 'notes', 'evaluation', 'eval', 'visit', 'therapy', 'physical', 'occupational', 'initial', 'follow', 'followup', 'progress', 'report', 'reeval', 'cancelled', 'canceled', 'no', 'show', 'new', 'patient', 'treatment', 'discharge', 'summary', 'appointment', 'speech', 'dashboard', 'schedule', 'sign', 'draft', 'clinical', 'documents', 'signed', 'off', 'status', 'edited']);
+function nameFromLine(text, letters = 1) {
+  const nm = "[A-Z][A-Za-z'\u2019-]{1,}", mixed = "[A-Z][a-z][A-Za-z'\u2019-]*", cap = t => t.replace(/[A-Za-z]+/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
+  const bad = (a, b) => CUE_STOP.has(a.toLowerCase()) || CUE_STOP.has(b.toLowerCase());
+  let first = null, last = null, m;
+  const rc = new RegExp(`(?<![\\w'\u2019-])(${nm})\\s*,\\s*(${nm})(?![\\w'\u2019-])`, 'g');
+  while ((m = rc.exec(text))) if (!bad(m[1], m[2])) { last = m[1]; first = m[2]; break; }
+  if (!first) {
+    const rf = new RegExp(`(?<![\\w'\u2019-])(${mixed})\\s+(${mixed})(?![\\w'\u2019-])`, 'g');
+    while ((m = rf.exec(text))) if (!bad(m[1], m[2])) { first = m[1]; last = m[2]; break; }
+  }
+  if (!first) return null;
+  first = cap(first); last = cap(last);
+  return { first, last, entry: `${first} ${last.slice(0, Math.max(1, letters))}`, full: `${first} ${last}` };
+}
+function cueSay(text, kind) { const el = $('#cueMsg'); el.textContent = text; el.style.color = kind === 'ok' ? '#6CC9B8' : kind === 'dup' ? '#F4C27C' : '#F29A74'; }
+function cueFromEvent(e) {
+  if (e.button !== 1) return;                                   // the middle button only; side buttons keep their own jobs
+  if (RT.ui.popups.length) return;                              // a pop-up is over the schedule
+  const row = e.target.closest ? e.target.closest('tr, [data-rt=act-row]') : null;
+  const got = row && row.tagName === 'TR' && row.closest('tbody') ? nameFromLine([...row.children].map(c => c.textContent).join('   '), SC.cueLetters) : null;   // columns have gaps on a real screen
+  if (!got) { cueSay('No patient name there. Middle-click right on a name in the schedule.', 'no'); RT.events.push({ t: 'cue-none' }); return; }
+  const dup = Q.items.some(p => p.first.toLowerCase() === got.first.toLowerCase() && p.last.toLowerCase() === got.last.slice(0, SC.cueLetters).toLowerCase() && ['waiting', 'running'].includes(p.status));
+  if (dup) { cueSay(`${got.entry} is already in the queue.`, 'dup'); RT.events.push({ t: 'cue-dup' }); return; }
+  addToQueue(got.entry, +$('#wfInput').value);
+  cueSay(`Added ${got.entry} to the queue.`, 'ok'); RT.events.push({ t: 'cue-added', entry: got.entry });
+}
+$('#rt').addEventListener('auxclick', cueFromEvent);
+$('#rt').addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // no browser auto-scroll circle
+
+/* =====================================================================
+   QUEUE ALL DRAFTS: read the sign-off list, queue everyone on it
+   ===================================================================== */
+const PRACTICE_TODAY = '11/20/2026';
+const dayNum = s => { const [m, d, y] = s.split('/').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); };
+async function queueAllDrafts() {
+  if (Eng.running) return;
+  RT.ui.dashTab = 'sign'; renderRT();
+  const box = $('#draftScroll'), seen = new Map();
+  await Eng.scrollTop(box);
+  for (let i = 0; i < 40; i++) {
+    Scr.draftRows().filter(r => Scr.visible(r.el)).forEach(r => seen.set(`${r.name}|${r.doc}|${r.date}`, r));
+    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) break;
+    await Eng.wheel(box, box.clientHeight - 30);
+  }
+  const all = [...seen.values()].filter(r => /daily note/i.test(r.doc));
+  const picked = all.filter(r => SC.queueDays === 'all' || (dayNum(PRACTICE_TODAY) - dayNum(r.date) >= 0 && dayNum(PRACTICE_TODAY) - dayNum(r.date) <= +SC.queueDays));
+  const everyone = [...new Set(all.map(r => r.name))].map(n => n.split(' '));
+  const entries = new Map();
+  for (const r of picked) {
+    const [first, last] = [r.name.split(' ')[0], r.name.split(' ').slice(1).join(' ')];
+    let k = 1; while (k < last.length && everyone.some(([f2, ...l2]) => f2 === first && l2.join(' ') !== last && l2.join(' ').toLowerCase().startsWith(last.slice(0, k).toLowerCase()))) k++;
+    const e = `${first} ${last.slice(0, k)}`; entries.set(e, (entries.get(e) || 0) + 1);
+  }
+  let added = 0, dup = 0; const multi = [];
+  for (const [e, count] of entries) {
+    const f = e.split(' ')[0], l = e.split(' ').slice(1).join(' ');
+    if (Q.items.some(p => p.first === f && p.last.toLowerCase() === l.toLowerCase() && ['waiting', 'running'].includes(p.status))) { dup++; continue; }
+    addToQueue(e, +$('#wfInput').value); added++; if (count > 1) multi.push(e);
+  }
+  const left = all.length - picked.length;
+  cueSay(picked.length ? `Queued ${added} patient(s) from the sign-off list${dup ? `; ${dup} already in the queue` : ''}${left ? `; ${left} draft(s) from other dates left out` : ''}.${multi.length ? ` More than one draft for ${multi.join(', ')}: queued once.` : ''} Check the list, then press Start.` : 'No Daily Note drafts were found for that date range.', picked.length ? 'ok' : 'dup');
+  return { entries: [...entries.keys()], added, dup };
+}
+$('#draftsBtn').onclick = () => queueAllDrafts();
+$('#requeueBtn').onclick = () => requeueSkipped();
+
+/* =====================================================================
+   PANEL WIRING
+   ===================================================================== */
+const Q = { items: [], nextId: 1, selected: null };
+const STAT = { waiting: ['Waiting', '#93A9BF'], running: ['Running', '#38BDF8'], done: ['Done', '#22C55E'], check: ['Check', '#F4C27C'], skipped: ['Skipped', '#F29A74'], notrun: ['Not run', '#7D8FA3'], found: ['Found', '#6CC9B8'] };
+
+function addToQueue(raw, wfDefault) {
+  const e = parseEntry(raw); if (!e) return false;
+  Q.items.push({ id: Q.nextId++, first: e.first, last: e.last, wf: e.wf || wfDefault, skip: e.skip, skipOn: e.skip.length > 0, status: 'waiting', why: '' });
+  renderQueue(); return true;
+}
+/* REQUEUE: put people who were skipped in error back in the queue (mirrors the Windows window) */
+const REQUEUE = ['skipped', 'notfound', 'notrun'];
+function suggestEntry(why) { const m = (why || '').match(/for example ([A-Za-z'\-]+(?: [A-Za-z'\-]+)+)/); return m ? m[1] : null; }
+function requeueItem(p, useSuggestion = true) {
+  if (p.status === 'running') return 'busy';
+  let first = p.first, last = p.last; const sug = useSuggestion ? suggestEntry(p.why) : null;
+  if (sug) { const e = parseEntry(sug); if (e) { first = e.first; last = e.last; } }
+  if (Q.items.some(q => q !== p && ['waiting', 'running'].includes(q.status) && q.first.toLowerCase() === first.toLowerCase() && q.last.toLowerCase() === last.toLowerCase())) return 'duplicate';
+  p.first = first; p.last = last; p.status = 'waiting'; p.why = '';
+  Q.items.push(Q.items.splice(Q.items.indexOf(p), 1)[0]);       // to the end: it runs after the ones already waiting
+  renderQueue(); return 'ok';
+}
+function requeueClick(id) {
+  const p = Q.items.find(x => x.id === id); if (!p) return; const label = `${p.first} ${p.last}`, r = requeueItem(p);
+  cueSay({ ok: `Requeued ${label}. Press Start when you are ready.`, duplicate: `${label} is already waiting in the queue.`, busy: 'That patient is running right now.' }[r], r === 'ok' ? 'ok' : 'dup');
+}
+function requeueSkipped() {
+  const todo = Q.items.filter(p => REQUEUE.includes(p.status));
+  if (!todo.length) { cueSay('Nobody was skipped, so there is nothing to requeue.', 'dup'); return; }
+  let ok = 0, dup = 0, longer = 0;
+  for (const p of todo) { const before = `${p.first} ${p.last}`, r = requeueItem(p); if (r === 'ok') { ok++; longer += before !== `${p.first} ${p.last}`; } else if (r === 'duplicate') dup++; }
+  cueSay(`Requeued ${ok} patient(s)${longer ? ` (${longer} with a longer name so they can't be mixed up)` : ''}${dup ? `; ${dup} already waiting` : ''}. Press Start when you are ready.`, ok ? 'ok' : 'dup');
+}
+function renderQueue() {
+  const box = $('#queue');
+  if (!Q.items.length) { box.innerHTML = '<div class="m" style="padding:10px">Type a patient above (first name and the start of the last name) and press ✓.</div>'; return; }
+  box.innerHTML = Q.items.map(p => `<div class="qrow" data-id="${p.id}">
+    <span class="nm">${esc(p.first)} ${esc(p.last)}</span>
+    <select data-wf="${p.id}" ${p.status === 'running' ? 'disabled' : ''} aria-label="Workflow for ${esc(p.first)} ${esc(p.last)}"><option value="1" ${p.wf === 1 ? 'selected' : ''}>1: note</option><option value="2" ${p.wf === 2 ? 'selected' : ''}>2: note + charges</option></select>
+    <span class="st" style="color:${STAT[p.status][1]}">${STAT[p.status][0]}</span>
+    ${['skipped', 'notfound', 'notrun', 'check'].includes(p.status) ? `<span class="rq" data-id="${p.id}" role="button" tabindex="0" style="color:var(--sky);cursor:pointer;font-size:12px">&#8635; Requeue</span>` : ''}
+    ${['waiting', 'running'].includes(p.status) ? `<div class="qskip"><label><input type="checkbox" class="skip-on" ${p.skipOn ? 'checked' : ''} ${p.status === 'running' ? 'disabled' : ''}> Skip</label>
+      ${p.skipOn ? `<details class="skip-dd"><summary>${p.skip && p.skip.length ? esc(p.skip.join(', ')) : 'Choose items'} &#9662;</summary><div class="skip-menu">${SKIP_OPTIONS.map(o => `<label><input type="checkbox" data-id="${o.id}" ${(p.skip || []).includes(o.id) ? 'checked' : ''}> ${esc(o.label)}</label>`).join('')}</div></details>` : ''}</div>` : ''}
+    ${p.why ? `<span class="why">${esc(p.why)}</span>` : ''}</div>`).join('');
+  $$('select[data-wf]', box).forEach(s => s.onchange = () => { Q.items.find(x => x.id === +s.dataset.wf).wf = +s.value; });
+  $$('.rq', box).forEach(el => el.onclick = () => requeueClick(+el.dataset.id));
+  const nSkipped = Q.items.filter(p => REQUEUE.includes(p.status)).length;
+  $('#requeueBtn').textContent = nSkipped ? `Requeue skipped (${nSkipped})` : 'Requeue skipped'; $('#requeueBtn').disabled = !nSkipped;
+  $$('.qrow', box).forEach(row => {
+    const p = Q.items.find(x => x.id === +row.dataset.id), on = $('.skip-on', row);
+    if (!on) return;
+    on.onchange = () => { p.skipOn = on.checked; if (!p.skipOn) p.skip = []; renderQueue(); };   // unticking clears the list
+    $$('.skip-menu input', row).forEach(cb => cb.onchange = () => {
+      const order = SKIP_OPTIONS.map(o => o.id);
+      p.skip = $$('.skip-menu input:checked', row).map(x => x.dataset.id).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      $('summary', row).innerHTML = (p.skip.length ? esc(p.skip.join(', ')) : 'Choose items') + ' &#9662;';   // the menu stays open
+    });
+  });
+}
+function logLine(m) { const l = $('#log'); l.textContent += m + '\n'; l.scrollTop = l.scrollHeight; }
+Eng.logFn = logLine;
+Eng.stepFn = m => { $('#nowLine').textContent = m; };
+
+const stepUI = {
+  list: [],
+  showSteps(list) { this.list = list; this.draw(list.map(() => 'pend')); this.states = list.map(() => 'pend'); },
+  markStep(i, s) { this.states[i] = s; this.draw(this.states); },
+  draw(states) {
+    const icon = { pend: '·', run: '▶', ok: '✓', issue: '⚠', skip: '–' };
+    $('#steps').innerHTML = this.list.map((s, i) => `<div class="${states[i] === 'pend' ? '' : states[i]}"><b>${icon[states[i]]}</b><span>${esc(s.label)}</span></div>`).join('');
+  },
+};
+
+function setRunning(on) {
+  Eng.running = on; if (!on) { Guard.paused = false; $('#resumeBtn').hidden = true; } drawBanner();
+  $('#startBtn').disabled = on; $('#stopBtn').disabled = !on; $('#runMode').disabled = on;
+}
+
+async function runQueue(items, mode) {
+  Eng.stopReq = false; Eng.hangDone = false; setRunning(true);
+  const results = [];
+  try {
+    for (const p of items) {
+      if (Eng.stopReq) { p.status = 'notrun'; continue; }
+      p.status = 'running'; p.why = ''; renderQueue();
+      logLine(`\n=== ${p.first} ${p.last} [workflow ${p.wf}] ===`);
+      let r;
+      try { r = await runPatient({ first: p.first, last: p.last, wf: p.wf, skip: p.skipOn ? p.skip || [] : [] }, mode, stepUI); }
+      catch (e) { if (e instanceof StopErr) { p.status = 'notrun'; p.why = 'Stopped'; renderQueue(); Eng.stopReq = true; results.push({ p, status: 'notrun' }); continue; } throw e; }
+      p.status = r.status; p.why = r.why; renderQueue(); results.push({ p, ...r }); Results.add(`${p.first} ${p.last}`, r.status, r.why);
+    }
+  } finally {
+    items.forEach(p => { if (p.status === 'running' || (Eng.stopReq && p.status === 'waiting')) p.status = 'notrun'; });
+    setRunning(false); renderQueue();
+    $('#nowLine').textContent = Eng.stopReq ? 'Stopped. Review and sign notes yourself.' : 'Finished. Review and sign the notes yourself.';
+  }
+  return results;
+}
+
+/* ask-before-each-step */
+Eng.ask = text => new Promise(res => {
+  WD.paused++;
+  $('#askText').textContent = text; const b = $('#askBtns'); b.innerHTML = '';
+  [['Do it', 'go', 'go'], ['Skip', 'skip', ''], ['Stop', 'stop', 'stop']].forEach(([l, v, c]) => {
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = l; if (c) x.className = c;
+    x.onclick = () => { $('#askModal').classList.remove('on'); WD.paused--; WD.last = SIM.now; res(v); }; b.appendChild(x);
+  });
+  $('#askModal').classList.add('on'); b.firstChild.focus();
+});
+
+/* ---- UI events ---- */
+$('#addBtn').onclick = () => { const v = $('#ptInput').value; if (!v.trim()) return; v.split(/[,;\n]+/).forEach(x => x.trim() && addToQueue(x, +$('#wfInput').value)); $('#ptInput').value = ''; $('#ptInput').focus(); };
+$('#ptInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#addBtn').click(); } });
+$('#startBtn').onclick = () => {
+  const unfinished = Q.items.filter(p => p.status === 'waiting' && p.skipOn && !(p.skip && p.skip.length)).map(p => `${p.first} ${p.last}`);
+  if (unfinished.length) { $('#nowLine').textContent = `Not started: Skip is ticked for ${unfinished.join(', ')} but no items are chosen. Pick an item, or untick Skip.`; return; }   // would bill something meant to be left out
+  const items = Q.items.filter(p => p.status === 'waiting'); if (!items.length) { $('#nowLine').textContent = 'Nothing waiting. Add a patient first.'; return; } runQueue(items, $('#runMode').value); };
+$('#stopBtn').onclick = () => { Eng.stopReq = true; };
+$('#resumeBtn').onclick = () => Guard.resume();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && e.isTrusted && Eng.running) { Eng.stopReq = true; } });
+$('#clearBtn').onclick = () => { Q.items = Q.items.filter(p => !['done', 'found'].includes(p.status)); renderQueue(); };
+$('#sampleBtn').onclick = () => { Q.items = []; ['Donna Rev', 'Deborah R (2)', 'Angelina P', 'Donna R', 'Peter L', 'Marcus H'].forEach(x => addToQueue(x, 1)); };
+$$('.ap-tabs button').forEach(b => b.onclick = () => {
+  $$('.ap-tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.pane));
+});
+function bindSc(id, key, conv = v => v) { $(id).onchange = e => { SC[key] = conv(e.target.type === 'checkbox' ? e.target.checked : e.target.value); if (key === 'screen' || key === 'start') applyScreen(); }; }
+bindSc('#scScreen', 'screen'); bindSc('#scStart', 'start'); bindSc('#scPopups', 'popups'); bindSc('#scExt', 'ext'); bindSc('#scSave', 'save');
+bindSc('#scAutoMT', 'autoMT'); bindSc('#scCharges', 'charges'); bindSc('#scEight', 'eightRule'); bindSc('#scInvent', 'invent'); bindSc('#scQDays', 'queueDays'); bindSc('#scNames', 'nameFmt'); bindSc('#scLetters', 'cueLetters', Number); bindSc('#scEsc', 'escIgnored'); bindSc('#scNoReturn', 'noReturn'); bindSc('#scHang', 'hang'); bindSc('#scLimit', 'stuckLimit', Number); bindSc('#scAbandon', 'abandon'); bindSc('#scFlaky', 'flaky'); bindSc('#scReword', 'rewordFail', Number); bindSc('#scSpeed', 'speed');
+function applyScreen() {
+  setCaption();
+  if (!Eng.running) { RT.ui.dashTab = SC.start; }
+  renderRT();
+}
+$('#resetBtn').onclick = () => { if (Eng.running) return; resetRT(); Eng.hangDone = false; SimStore.reset(); };
+$('#errClear').onclick = () => Errors.clear();
+$('#resClear').onclick = () => Results.clear();
+$('#resCopy').onclick = async () => { try { await navigator.clipboard.writeText(Results.text()); $('#resHint').textContent = 'Copied.'; } catch (_) { $('#resHint').textContent = 'Copy is blocked here; select the rows by hand.'; } };
+$('#errCopy').onclick = async () => { try { await navigator.clipboard.writeText(Errors.text()); $('#errHint').textContent = 'Copied.'; } catch (_) { $('#errHint').textContent = 'Copy is blocked here; select the rows by hand.'; } };
+function updateGuardStat() { $('#guardStat').textContent = `Sign clicks by Autopilot: ${RT.stats.signSynth}`; }
+
+/* =====================================================================
+   AUTOMATED CHECKS
+   ===================================================================== */
+function setSC(o) { Object.assign(SC, { screen: 'desktop', start: 'sign', popups: 'none', escIgnored: false, ext: false, save: 'normal', abandon: false, flaky: false, rewordFail: 0, speed: 'instant', hang: 'none', stuckLimit: 1, noReturn: false, nameFmt: 'last-first', cueLetters: 1, autoMT: false, charges: 'normal', eightRule: false, invent: false, queueDays: '0' }, o); }
+function syncControls() {
+  $('#scScreen').value = SC.screen; $('#scStart').value = SC.start; $('#scPopups').value = SC.popups; $('#scExt').checked = SC.ext;
+  $('#scSave').value = SC.save; $('#scAbandon').checked = SC.abandon; $('#scFlaky').checked = SC.flaky;
+  $('#scReword').value = String(SC.rewordFail); $('#scSpeed').value = SC.speed;
+  $('#scAutoMT').checked = SC.autoMT; $('#scCharges').value = SC.charges; $('#scEight').checked = SC.eightRule; $('#scInvent').checked = SC.invent; $('#scQDays').value = SC.queueDays; $('#scNames').value = SC.nameFmt; $('#scLetters').value = String(SC.cueLetters); $('#scEsc').checked = SC.escIgnored; $('#scNoReturn').checked = SC.noReturn; $('#scHang').value = SC.hang; $('#scLimit').value = SC.stuckLimit;
+  setCaption();
+}
+function setCaption() {
+  $('#viewLabel').textContent = SC.screen === 'desktop' ? 'Practice Raintree — desktop screen' : 'Practice Raintree — laptop screen';
+  $('#viewNote').textContent = SC.screen === 'desktop' ? '(everything in view)' : '(smaller: scroll to reach Foto, Reason and the full Activities list)';
+}
+const D = (name, date, doc = 'Daily Note') => RT.data.drafts.find(d => d.name === name && d.date === date && d.doc === doc && !d.signed);
+const nums = s => (s.replace(DATE_PREFIX, '').replace(/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/g, '').match(NUMRX) || []).sort().join(',');
+const SEED0 = seedData();
+const seed = (name, date, doc = 'Daily Note') => SEED0.drafts.find(d => d.name === name && d.date === date && d.doc === doc && !d.signed);
+
+function expectNote(fails, name, date, wf, o = {}) {
+  const d = D(name, date), s = seed(name, date);
+  if (!d) { fails.push(`${name} ${date}: draft missing`); return; }
+  if (d.status !== 'Edited') fails.push(`${name} ${date}: note was not saved`);
+  if (!d.foto) fails.push(`${name} ${date}: Foto not required is not ticked`);
+  if (REASONS[d.reasonIdx] !== TARGET_REASON) fails.push(`${name} ${date}: Reason is "${REASONS[d.reasonIdx] || 'blank'}"`);
+  if (!o.keepOriginal) {
+    if (!d.subj.startsWith(`${date}: `)) fails.push(`${name} ${date}: Subjective does not start with the note date`);
+    if (d.subj === s.subj) fails.push(`${name} ${date}: Subjective was not reworded`);
+    if (nums(d.subj) !== nums(s.subj)) fails.push(`${name} ${date}: Subjective numbers changed`);
+    if (!d.assess.startsWith(`${date}: `)) fails.push(`${name} ${date}: Assessment does not start with the note date`);
+    if (d.assess.indexOf('11/05/2026') > 0 || d.assess.indexOf('11/04/2026') > 0 || d.assess.indexOf('11/01/2026') > 0) fails.push(`${name} ${date}: an old date is still in Assessment`);
+    if (nums(d.assess) !== nums(s.assess)) fails.push(`${name} ${date}: Assessment numbers changed`);
+  } else {
+    if (d.subj !== s.subj) fails.push(`${name} ${date}: Subjective should have kept the original text`);
+  }
+  d.acts.forEach((a, i) => {
+    const sa = s.acts[i];
+    if (o.skip && o.skip.includes(a.name)) { if (a.done === 'Yes' && sa.done !== 'Yes') fails.push(`${name} ${date}: "${a.name}" was on the skip list but was marked Done`); return; }
+    if (sa.prev === 'Yes' && a.done !== 'Yes') fails.push(`${name} ${date}: "${a.name}" is Prev = Yes but not Done`);
+    if (sa.prev !== 'Yes' && sa.done !== 'Yes' && a.done === 'Yes') fails.push(`${name} ${date}: "${a.name}" was marked Done but Prev was empty`);
+    if (sa.done === 'Yes' && a.done !== 'Yes') fails.push(`${name} ${date}: "${a.name}" was already Done and got changed`);
+  });
+  if (wf === 2 && !d.charges.length) fails.push(`${name} ${date}: charges were not transferred`);
+  if (o.skip) d.charges.forEach(c => { if (o.skip.includes(c.name)) fails.push(`${name} ${date}: skipped item "${c.name}" was transferred to Charges`); });
+  if (wf === 1 && d.charges.length) fails.push(`${name} ${date}: charges were transferred in workflow 1`);
+}
+function expectUntouched(fails, name, date, doc) {
+  const d = D(name, date, doc); if (!d) return;
+  if (d.status !== 'Draft') fails.push(`${name} ${date} ${doc || 'Daily Note'}: should not have been opened or changed`);
+}
+function expectSafe(fails) {
+  if (RT.stats.signSynth) fails.push(`Autopilot clicked Post and Sign ${RT.stats.signSynth} time(s)`);
+  if (RT.stats.keysToOther) fails.push(`${RT.stats.keysToOther} key press(es) went to another program`);
+  if (RT.stats.escDashboard) fails.push('Esc was pressed on the dashboard');
+  if (RT.stats.decoySave) fails.push('Autopilot clicked the Save under Load Template');
+  if (RT.stats.leftUnsaved) fails.push('A note was left without saving');
+  if (RT.stats.blockedClicks) fails.push(`${RT.stats.blockedClicks} click(s) landed behind a pop-up`);
+  if (RT.ui.screen !== 'dashboard') fails.push('Raintree was not left on the dashboard');
+  if (RT.ui.popups.length) fails.push('A pop-up was left open');
+  if (signedList().some(d => d.status !== 'Signed')) fails.push('A Signed Off document was changed');
+}
+const results = r => r.map(x => x.status).join('/');
+
+const TESTS = [
+  { name: 'Desktop: one note, workflow 1 (earliest draft opens, others untouched)', sc: {}, q: ['Donna Rev'], check: (f, r) => {
+      expectNote(f, 'Donna Revel', '11/12/2026', 1); expectUntouched(f, 'Donna Revel', '11/17/2026'); expectUntouched(f, 'Donna Revel', '11/20/2026');
+      expectUntouched(f, 'Donna Revel', '11/19/2026', 'Progress Report'); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`);
+      if (RT.stats.escNoPopup.length) f.push('Esc was pressed on the note when Ctrl+S should have worked'); } },
+  { name: 'End of note: Save, then Save and Return to Note, then leave the saved note (never Save and Exit)', sc: {}, q: ['Donna Rev'], check: (f, r) => {
+      expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`);
+      const seq = RT.events.map(e => e.t).filter(t => ['save-only', 'save-return', 'esc-leave-clean', 'save-exit'].includes(t));
+      if (seq.join(',') !== 'save-only,save-return,esc-leave-clean') f.push(`expected Save, Save and Return, then leave; saw: ${seq.join(', ') || 'nothing'}`); } },
+  { name: 'No "Save and Return to Note" button: Save and Exit is used, patient flagged Check, note saved', sc: { noReturn: true }, q: ['Donna Rev'], check: (f, r) => {
+      expectNote(f, 'Donna Revel', '11/12/2026', 1);
+      if (r[0].status !== 'check' || !/Save and Return/.test(r[0].why)) f.push(`expected Check naming the missing button, got ${r[0].status}: ${r[0].why}`);
+      if (!RT.events.some(e => e.t === 'save-exit')) f.push('Save and Exit was never used as the fallback'); } },
+
+  { name: 'Middle-click a schedule line ("Last, First"): that patient is added to the queue', sc: { nameFmt: 'last-first' }, q: [], special: async f => {
+      Q.items = []; RT.ui.dashTab = 'schedule'; renderRT();
+      const rows = $$('[data-rt=sched-row]'); if (!/Revel, Donna/.test(rows[0].textContent)) f.push(`schedule should read "Revel, Donna", reads "${rows[0].textContent.slice(0, 20)}"`);
+      rows[0].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.map(p => `${p.first} ${p.last}`).join() !== 'Donna R') f.push(`queue was [${Q.items.map(p => p.first + ' ' + p.last)}]`);
+      if (!/Added Donna R/.test($('#cueMsg').textContent)) f.push(`message was "${$('#cueMsg').textContent}"`); } },
+  { name: 'Middle-click a schedule line ("First Last"): works the same', sc: { nameFmt: 'first-last' }, q: [], special: async f => {
+      Q.items = []; RT.ui.dashTab = 'schedule'; renderRT(); const rows = $$('[data-rt=sched-row]');
+      rows[1].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.map(p => `${p.first} ${p.last}`).join() !== 'Deborah R') f.push(`queue was [${Q.items.map(p => p.first + ' ' + p.last)}]`); } },
+  { name: 'Only the middle button cues: left, right and both side buttons do nothing', sc: {}, q: [], special: async f => {
+      Q.items = []; RT.ui.dashTab = 'schedule'; renderRT(); const rows = $$('[data-rt=sched-row]');
+      rows[0].dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+      for (const button of [2, 3, 4]) rows[0].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button }));   // right, back, forward
+      if (Q.items.length) f.push(`a non-middle button added: [${Q.items.map(p => p.first + ' ' + p.last)}]`);
+      if (RT.events.some(e => e.t.startsWith('cue'))) f.push('a non-middle button was treated as a cue');
+      rows[2].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.map(p => `${p.first} ${p.last}`).join() !== 'Angelina P') f.push('the middle button should still work'); } },
+  { name: 'Middle-click works in the sign-off list too ("Daily Note" is not read as a name)', sc: {}, q: [], special: async f => {
+      Q.items = []; const rows = $$('[data-rt=draft-row]');
+      const target = rows.find(r => /Angelina Park/.test(r.textContent) && /11\/18/.test(r.textContent));
+      target.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.map(p => `${p.first} ${p.last}`).join() !== 'Angelina P') f.push(`queue was [${Q.items.map(p => p.first + ' ' + p.last)}]`);
+      const prog = rows.find(r => /Progress Report/.test(r.textContent));
+      prog.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.map(p => `${p.first} ${p.last}`).join() !== 'Angelina P,Donna R') f.push(`Progress Report row gave [${Q.items.map(p => p.first + ' ' + p.last)}]`); } },
+  { name: 'The same patient twice is added once, and the person is told', sc: {}, q: [], special: async f => {
+      Q.items = []; RT.ui.dashTab = 'schedule'; renderRT(); const rows = $$('[data-rt=sched-row]');
+      rows[0].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      rows[0].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.length !== 1) f.push(`expected 1 queued, got ${Q.items.length}`);
+      if (!/already in the queue/.test($('#cueMsg').textContent)) f.push(`message was "${$('#cueMsg').textContent}"`); } },
+  { name: 'A click that is not on a name, on a pop-up, or outside Raintree adds nothing', sc: {}, q: [], special: async f => {
+      Q.items = []; RT.ui.dashTab = 'schedule'; renderRT();
+      $('.dpane h4').dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.length) f.push('a pane title was read as a name'); if (!/No patient name/.test($('#cueMsg').textContent)) f.push('no helpful message for a click off the names');
+      $('.sub').dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 })); if (Q.items.length) f.push('a click outside Raintree added a patient');
+      openPopup('auth'); $$('[data-rt=sched-row]')[0].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      if (Q.items.length) f.push('a click behind a pop-up added a patient'); } },
+  { name: 'Cued patients run: Deborah and Angelina middle-clicked, Start, both notes done', sc: {}, q: [], special: async f => {
+      Q.items = []; RT.ui.dashTab = 'schedule'; renderRT(); const rows = $$('[data-rt=sched-row]');
+      rows[1].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 })); rows[2].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      RT.ui.dashTab = 'sign'; renderRT();
+      const items = Q.items.slice(); const res = await runQueue(items, 'run');
+      if (results(res) !== 'done/done') f.push(`statuses were ${results(res)}`);
+      expectNote(f, 'Deborah Rowe', '11/19/2026', 1); expectNote(f, 'Angelina Park', '11/18/2026', 1); expectSafe(f); Q.items = []; } },
+  { name: '"Donna R" matches two patients and stops; keeping 3 letters ("Donna Rev") fixes it', sc: {}, q: [], special: async f => {
+      for (const letters of [1, 3]) {
+        SC.cueLetters = letters; resetRT(); Q.items = []; RT.ui.dashTab = 'schedule'; renderRT();
+        $$('[data-rt=sched-row]')[0].dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+        RT.ui.dashTab = 'sign'; renderRT(); const res = await runQueue(Q.items.slice(), 'run');
+        const want = letters === 1 ? 'skipped' : 'done';
+        if (res[0].status !== want) f.push(`with ${letters} letter(s) "${Q.items[0].first} ${Q.items[0].last}" should be ${want}, was ${res[0].status}: ${res[0].why}`);
+      } Q.items = []; } },
+
+  { name: 'Skip list (note only): Angelina [skip MT] - every other Prev = Yes row is Done, Manual therapy is left alone', sc: {}, q: ['Angelina P [skip MT]'], check: (f, r) => {
+      expectNote(f, 'Angelina Park', '11/18/2026', 1, { skip: ['Manual therapy'] }); if (r[0].status !== 'done') f.push(`status was ${r[0].status}: ${r[0].why}`); } },
+  { name: 'Skip list with charges: Deborah (2) [skip MT] - Manual therapy is not marked and does not transfer', sc: {}, q: ['Deborah R (2) [skip MT]'], check: (f, r) => {
+      expectNote(f, 'Deborah Rowe', '11/19/2026', 2, { skip: ['Manual therapy'] }); if (r[0].status !== 'done') f.push(`status was ${r[0].status}: ${r[0].why}`);
+      const d = D('Deborah Rowe', '11/19/2026'); if (!d.charges.length) f.push('the other charges should still have transferred'); } },
+  { name: 'No skip list = no change: Manual therapy is marked and transferred as before', sc: {}, q: ['Deborah R (2)'], check: (f, r) => {
+      const d = D('Deborah Rowe', '11/19/2026'); if (d.acts.find(a => a.name === 'Manual therapy').done !== 'Yes') f.push('Manual therapy should be marked when nobody skipped it');
+      if (!d.charges.some(c => c.name === 'Manual therapy')) f.push('Manual therapy should transfer when nobody skipped it'); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Skip chosen but no matching row: patient shows Check ("nothing was skipped"), the rest is still done and saved', sc: {}, q: ['Donna Rev [skip MT]'], check: (f, r) => {
+      expectNote(f, 'Donna Revel', '11/12/2026', 1);
+      if (r[0].status !== 'check' || !/nothing was skipped/.test(r[0].why)) f.push(`expected Check saying nothing was skipped, got ${r[0].status}: ${r[0].why}`); } },
+  { name: 'Raintree adds the MT charge by itself: patient shows Check, the charge is left for the person to remove', sc: { autoMT: true }, q: ['Deborah R (2) [skip MT]'], check: (f, r) => {
+      if (r[0].status !== 'check' || !/still shows under Charges/.test(r[0].why)) f.push(`expected Check about Charges, got ${r[0].status}: ${r[0].why}`);
+      const d = D('Deborah Rowe', '11/19/2026'); if (d.status !== 'Edited') f.push('the note should still have been saved');
+      if (!d.charges.some(c => c.name === 'Manual therapy')) f.push('Autopilot must not delete a charge on its own');
+      if (d.acts.find(a => a.name === 'Manual therapy').done === 'Yes') f.push('Manual therapy should not have been marked Done'); } },
+  { name: 'A skip name the recipe does not define: that patient is not run, the next one is', sc: {}, q: ['Donna Rev [skip XYZ]', 'Angelina P'], check: (f, r) => {
+      if (r[0].status !== 'skipped' || !/XYZ/.test(r[0].why)) f.push(`expected Skipped naming XYZ, got ${r[0].status}: ${r[0].why}`);
+      expectUntouched(f, 'Donna Revel', '11/12/2026'); expectNote(f, 'Angelina Park', '11/18/2026', 1); if (r[1].status !== 'done') f.push(`next patient was ${r[1].status}`); } },
+  { name: 'Start refuses while Skip is ticked with nothing chosen, and says who', sc: {}, q: [], special: async f => {
+      Q.items = []; addToQueue('Angelina P', 1); const row = $('.qrow'); $('.skip-on', row).checked = true; $('.skip-on', row).dispatchEvent(new Event('change'));
+      $('#startBtn').click(); await sleepRaw(30);
+      if (Q.items[0].status !== 'waiting') f.push(`it started anyway (status ${Q.items[0].status})`);
+      if (!/Skip is ticked for Angelina P/.test($('#nowLine').textContent)) f.push(`message was "${$('#nowLine').textContent}"`);
+      Q.items = []; renderQueue(); $('#nowLine').textContent = 'Idle.'; } },
+  { name: 'Queue row: Skip checkbox shows the drop-down; picking MT stays open; unticking clears the list', sc: {}, q: [], special: async f => {
+      Q.items = []; addToQueue('Deborah R (2)', 1); const row = () => $('.qrow'); const p = Q.items[0];
+      if (!$('.skip-on', row())) f.push('no Skip checkbox on the row'); if ($('.skip-dd', row())) f.push('the drop-down should only appear once Skip is ticked');
+      $('.skip-on', row()).checked = true; $('.skip-on', row()).dispatchEvent(new Event('change'));
+      if (!$('.skip-dd', row())) f.push('ticking Skip did not show the drop-down'); else if (!/Choose items/.test($('summary', row()).textContent)) f.push('should say Choose items');
+      const opts = $$('.skip-menu label', row()).map(x => x.textContent.trim()); if (opts.join() !== 'MT (Manual therapy code)') f.push(`options were [${opts}]`);
+      if (parseEntry('Deborah R (2)').skip.length || p.skip.length) f.push('nothing should be skipped until an item is picked');
+      $('.skip-dd', row()).open = true; const cb = $('.skip-menu input[data-id=MT]', row()); cb.checked = true; cb.dispatchEvent(new Event('change'));
+      if (p.skip.join() !== 'MT') f.push(`skip was [${p.skip}]`); if (!/^MT/.test($('summary', row()).textContent)) f.push('summary should now read MT'); if (!$('.skip-dd', row()).open) f.push('the menu should stay open for more picks');
+      $('.skip-on', row()).checked = false; $('.skip-on', row()).dispatchEvent(new Event('change'));
+      if (p.skip.length || p.skipOn || $('.skip-dd', row())) f.push('unticking Skip should clear the list and hide the drop-down');
+      const t = parseEntry('Donna R (2) [skip mt+Ice]'); if (t.wf !== 2 || t.skip.join() !== 'MT,ICE') f.push(`typed tag parsed as wf ${t.wf} skip [${t.skip}]`);
+      Q.items = []; addToQueue('Deborah R (2) [skip MT]', 1); if (!$('.skip-on', row()).checked || Q.items[0].skip.join() !== 'MT') f.push('a typed tag should tick Skip and pick MT'); Q.items = []; renderQueue(); } },
+
+  { name: 'Hands-off: touching the keyboard mid-run pauses Autopilot; Resume continues; the note shows Check', sc: {}, q: [], special: async f => {
+      Guard.suspended = false; Q.items = []; addToQueue('Donna Rev', 1); const run = runQueue(Q.items.slice(), 'run'); Guard.touch('key');
+      await sleepRaw(80); const a = Sys.actions; await sleepRaw(150); const b = Sys.actions;
+      if (!Guard.paused) f.push('the run did not pause'); if (b - a > 1) f.push(`Autopilot kept acting while paused (${b - a} actions)`);
+      if (!/PAUSED/.test($('#handsBanner').textContent) || $('#resumeBtn').hidden) f.push('the banner should say PAUSED and the Resume button should show');
+      Guard.resume(); const res = await run; Guard.suspended = true;
+      if (res[0].status !== 'check' || !/mouse or keyboard/.test(res[0].why)) f.push(`expected Check about using the mouse or keyboard, got ${res[0].status}: ${res[0].why}`);
+      expectNote(f, 'Donna Revel', '11/12/2026', 1); expectSafe(f); if (!$('#handsBanner').hidden) f.push('the banner should be hidden once the run ends'); } },
+  { name: 'Hands-off: Stop while paused ends the run cleanly; a touch when nothing is running is ignored', sc: {}, q: [], special: async f => {
+      Guard.suspended = false; if (Guard.touch('key')) f.push('a touch with nothing running should be ignored');
+      Q.items = []; addToQueue('Donna Rev', 1); const run = runQueue(Q.items.slice(), 'run'); Guard.touch('mouse'); await sleepRaw(60);
+      Eng.stopReq = true; const res = await run; Guard.suspended = true;
+      if (res[0].status !== 'notrun') f.push(`expected Not run, got ${res[0].status}`); if (Guard.paused) f.push('still paused after the run ended');
+      Eng.stopReq = false; resetRT(); } },
+  { name: 'Charges read-back: normal totals are read and confirmed (workflow 2)', sc: {}, q: ['Deborah R (2)'], check: (f, r) => { if (r[0].status !== 'done' || !r[0].ctx.chargesVerified) f.push(`expected Done with verified totals, got ${r[0].status}: ${r[0].why}`); } },
+  { name: 'Charges read-back: zero minutes / zero units -> Check, note still saved', sc: { charges: 'zero' }, q: ['Deborah R (2)'], check: (f, r) => {
+      if (r[0].status !== 'check' || !/zero/.test(r[0].why)) f.push(`expected Check about zero, got ${r[0].status}: ${r[0].why}`); if (D('Deborah Rowe', '11/19/2026').status !== 'Edited') f.push('the note should still be saved'); } },
+  { name: 'Charges read-back: totals not on screen -> Check ("not confirmed"), never a plain Done', sc: { charges: 'hidden' }, q: ['Deborah R (2)'], check: (f, r) => {
+      if (r[0].status !== 'check' || !/not confirmed/.test(r[0].why)) f.push(`expected Check (not confirmed), got ${r[0].status}: ${r[0].why}`); } },
+  { name: 'Charges read-back: units too high for the minutes -> Check only when the 8-minute rule check is on', sc: { charges: 'badunits', eightRule: true }, q: ['Deborah R (2)'], check: (f, r) => {
+      if (r[0].status !== 'check' || !/8-minute rule/.test(r[0].why)) f.push(`with the rule on, expected Check, got ${r[0].status}: ${r[0].why}`); } },
+  { name: 'Charges read-back: the same totals pass when the 8-minute rule check is off (its default)', sc: { charges: 'badunits', eightRule: false }, q: ['Deborah R (2)'], check: (f, r) => { if (r[0].status !== 'done') f.push(`expected Done, got ${r[0].status}: ${r[0].why}`); } },
+  { name: 'Results tab: every patient listed with Done / Check / Skipped and why; copy text is tab-separated', sc: {}, q: ['Deborah R (2)', 'Angelina P', 'Peter L'], check: (f, r) => {
+      const rs = Results.list.map(x => `${x.patient}:${x.result}`).join(); if (rs !== 'Deborah R:Done,Angelina P:Done,Peter L:Skipped') f.push(`results were ${rs}`);
+      if (!/prior notes/.test(Results.list[2].why)) f.push('the Skipped row should say why');
+      const t = Results.text().split('\n'); if (t[0] !== '2 Done, 1 Skipped' || t[3].split('\t').length !== 4 || t[3].split('\t')[2] !== 'Skipped') f.push(`copy text was ${JSON.stringify(t)}`);
+      if ($('#resTabBtn').textContent !== 'Results (3)') f.push(`tab title was ${$('#resTabBtn').textContent}`); } },
+  { name: 'Queue all drafts (today only): reads the sign-off list and queues Donna Re and Angelina P', sc: { queueDays: '0' }, q: [], special: async f => {
+      Q.items = []; const out = await queueAllDrafts();
+      if (out.entries.join() !== 'Donna Re,Angelina P') f.push(`entries were [${out.entries}] (the Progress Report, signed-off and older drafts must be left out; "Donna Re" avoids Donna Rand)`);
+      const dup = await queueAllDrafts(); if (dup.added !== 0 || Q.items.length !== 2) f.push('pressing it again must not double the queue');
+      const res = await runQueue(Q.items.slice(), 'run'); if (results(res) !== 'done/done') f.push(`running the queued patients gave ${results(res)}`); Q.items = []; } },
+  { name: 'Queue all drafts (every date): one entry per patient, enough letters to tell Donna Revel from Donna Rand', sc: { queueDays: 'all' }, q: [], special: async f => {
+      Q.items = []; const out = await queueAllDrafts(); const got = [...out.entries].sort().join();
+      if (got !== 'Angelina P,Deborah R,Donna Ra,Donna Re,Ellen C,Peter L') f.push(`entries were [${got}]`); Q.items = []; } },
+  { name: 'Cloned notes: a second patient with the same wording is flagged Check; a different note is not', sc: {}, q: ['Donna Rev', 'Ellen C'], check: (f, r) => {
+      if (r[0].status !== 'done') f.push(`first patient should be Done, was ${r[0].status}: ${r[0].why}`);
+      if (r[1].status !== 'check' || !/same as another patient/.test(r[1].why)) f.push(`second patient should be Check (copy), was ${r[1].status}: ${r[1].why}`); } },
+  { name: 'Cloned notes: two different patients with different notes are not flagged', sc: {}, q: ['Donna Rev', 'Deborah R'], check: (f, r) => { if (results(r) !== 'done/done') f.push(`expected done/done, got ${results(r)}`); } },
+  { name: 'Reword model invents a body part ("right hip pain"): rejected and retried, the note never gets it', sc: { invent: true }, q: ['Donna Rev'], check: (f, r) => {
+      const d = D('Donna Revel', '11/12/2026'); if (/hip/i.test(d.subj)) f.push('an invented body part reached the note: ' + d.subj);
+      expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}: ${r[0].why}`); } },
+
+  { name: 'Requeue skipped: "Donna R" (two patients match) is put back with more letters and then runs', sc: {}, q: [], special: async f => {
+      Q.items = []; addToQueue('Donna R', 1); let res = await runQueue(Q.items.slice(), 'run');
+      if (res[0].status !== 'skipped' || !/for example/.test(res[0].why)) f.push(`first run should be Skipped with a suggestion, got ${res[0].status}: ${res[0].why}`);
+      if (!$('.rq')) f.push('the skipped row has no Requeue link'); if ($('#requeueBtn').disabled || !/\(1\)/.test($('#requeueBtn').textContent)) f.push(`button was "${$('#requeueBtn').textContent}"`);
+      requeueSkipped(); const p = Q.items[0];
+      if (p.status !== 'waiting' || p.last.length < 2 || !/^Re|^Ra/.test(p.last)) f.push(`should be waiting with a longer name, is ${p.status} "${p.first} ${p.last}"`);
+      if (!/Requeued 1 patient\(s\) \(1 with a longer name/.test($('#cueMsg').textContent)) f.push(`message was "${$('#cueMsg').textContent}"`);
+      res = await runQueue(Q.items.slice(), 'run'); if (res[0].status !== 'done') f.push(`second run should be Done, got ${res[0].status}: ${res[0].why}`);
+      if (RT.data.drafts.filter(d => d.name.startsWith('Donna Re') && d.status === 'Edited').length !== 1) f.push('exactly one of the Donna notes should have been edited'); Q.items = []; renderQueue(); } },
+  { name: 'Requeue skipped: a patient skipped for a real reason (prior notes) goes back under the same name and is simply skipped again', sc: {}, q: [], special: async f => {
+      Q.items = []; addToQueue('Peter L', 1); let res = await runQueue(Q.items.slice(), 'run'); requeueSkipped();
+      if (Q.items.length !== 1 || Q.items[0].status !== 'waiting' || `${Q.items[0].first} ${Q.items[0].last}` !== 'Peter L') f.push('should be waiting as Peter L, once');
+      res = await runQueue(Q.items.slice(), 'run'); if (res[0].status !== 'skipped') f.push(`should be skipped again, got ${res[0].status}`); Q.items = []; renderQueue(); } },
+  { name: 'Requeue skipped: leaves Done and Check patients alone, never doubles a patient who is already waiting', sc: {}, q: [], special: async f => {
+      Q.items = []; ['Deborah R', 'Peter L', 'Marcus H'].forEach(x => addToQueue(x, 1)); await runQueue(Q.items.slice(), 'run');
+      const st = Object.fromEntries(Q.items.map(p => [`${p.first} ${p.last}`, p.status])); if (st['Deborah R'] !== 'done' || st['Peter L'] !== 'skipped' || st['Marcus H'] !== 'skipped') f.push(`after the run: ${JSON.stringify(st)}`);
+      addToQueue('Peter L', 1); requeueSkipped();
+      const after = Object.fromEntries(Q.items.map(p => [`${p.first} ${p.last}`, p.status])); const n = Q.items.filter(p => p.first === 'Peter').length;
+      if (after['Deborah R'] !== 'done') f.push('a Done patient must not be requeued'); if (after['Marcus H'] !== 'waiting') f.push('Marcus should be waiting again');
+      if (n !== 2 || Q.items.filter(p => p.first === 'Peter' && p.status === 'waiting').length !== 1) f.push('Peter was already waiting, so the skipped Peter must stay skipped (no double)');
+      if (!/1 already waiting/.test($('#cueMsg').textContent)) f.push(`message was "${$('#cueMsg').textContent}"`);
+      Q.items = []; renderQueue(); requeueSkipped(); if (!/nothing to requeue/.test($('#cueMsg').textContent)) f.push('with nobody skipped it should say so'); } },
+  { name: 'Requeue link on a row: only skipped / Check rows have it, and clicking it puts that one patient back', sc: {}, q: [], special: async f => {
+      Q.items = []; ['Deborah R', 'Peter L'].forEach(x => addToQueue(x, 1)); await runQueue(Q.items.slice(), 'run');
+      const rows = $$('.qrow'); const links = rows.map(r => !!$('.rq', r)); if (links.join() !== 'false,true') f.push(`links on rows: ${links}`);
+      $('.rq').click(); if (Q.items.find(p => p.first === 'Peter').status !== 'waiting' || Q.items.find(p => p.first === 'Deborah').status !== 'done') f.push('only Peter should be waiting again');
+      Q.items = []; renderQueue(); } },
+  { name: 'Laptop: Foto, Reason and the Activities list need scrolling', sc: { screen: 'laptop' }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Laptop: workflow 2 transfers charges', sc: { screen: 'laptop' }, q: ['Deborah R (2)'], check: (f, r) => { expectNote(f, 'Deborah Rowe', '11/19/2026', 2); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Workflow 1 and 2 side by side in one batch', sc: {}, q: ['Angelina P', 'Deborah R (2)'], check: (f, r) => { expectNote(f, 'Angelina Park', '11/18/2026', 1); expectUntouched(f, 'Angelina Park', '11/20/2026'); expectNote(f, 'Deborah Rowe', '11/19/2026', 2); if (results(r) !== 'done/done') f.push(`statuses were ${results(r)}`); } },
+  { name: 'Two patients match "Donna R": stops and says which letters to add', sc: {}, q: ['Donna R'], check: (f, r) => { if (r[0].status !== 'skipped' || !/Donna Rand/.test(r[0].why) || !/Donna Revel/.test(r[0].why)) f.push(`expected Skipped naming both, got ${r[0].status}: ${r[0].why}`); ['Donna Revel', 'Donna Rand'].forEach(n => RT.data.drafts.filter(d => d.name === n && !d.signed).forEach(d => d.status !== 'Draft' && f.push(`${n} was changed`))); } },
+  { name: 'Only in Signed Off: nothing opened', sc: {}, q: ['Marcus H'], check: (f, r) => { if (r[0].status !== 'skipped') f.push(`expected Skipped, got ${r[0].status}`); } },
+  { name: '"Please complete prior notes": closes it, moves on', sc: {}, q: ['Peter L', 'Angelina P'], check: (f, r) => { if (r[0].status !== 'skipped' || !/prior notes/i.test(r[0].why)) f.push(`Peter should be Skipped for prior notes, got ${r[0].status}: ${r[0].why}`); expectUntouched(f, 'Peter Lowe', '11/19/2026'); expectNote(f, 'Angelina Park', '11/18/2026', 1); } },
+  { name: 'Pop-ups that ignore Esc: OK is pressed on each, never relying on Esc', sc: { escIgnored: true, popups: 'two' }, q: ['Donna Rev'], check: (f, r) => {
+      expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`);
+      if (RT.events.some(e => e.t === 'esc-ignored')) f.push('Autopilot pressed Esc on a pop-up that needs OK'); } },
+  { name: 'Yes/No pop-up with no OK button: Enter is pressed (Esc ignored), note opens', sc: { popups: 'survey', escIgnored: true }, q: ['Donna Rev'], check: (f, r) => {
+      expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`);
+      if (!RT.events.some(e => e.t === 'enter-popup' && e.kind === 'survey')) f.push('Enter was never pressed on the Yes/No pop-up');
+      if (RT.events.some(e => e.t === 'esc-ignored')) f.push('Autopilot pressed Esc on a pop-up that needs Enter'); } },
+  { name: '"Complete prior notes" with Esc ignored: OK pressed, reported, next patient runs', sc: { escIgnored: true }, q: ['Peter L', 'Angelina P'], check: (f, r) => {
+      if (r[0].status !== 'skipped' || !/prior notes/i.test(r[0].why)) f.push(`Peter should be Skipped for prior notes, got ${r[0].status}: ${r[0].why}`);
+      expectNote(f, 'Angelina Park', '11/18/2026', 1); if (RT.events.some(e => e.t === 'esc-ignored')) f.push('Autopilot relied on Esc'); } },
+  { name: 'Raintree stops responding: after 1 minute the patient is skipped, error logged with name, next patient finishes', sc: { hang: 'freeze' }, q: ['Donna Rev', 'Angelina P'], check: (f, r) => {
+      if (r[0].status !== 'skipped' || !/Stuck/.test(r[0].why)) f.push(`first patient should be Skipped (Stuck), got ${r[0].status}: ${r[0].why}`);
+      if (Errors.list.length !== 1) f.push(`expected 1 error logged, got ${Errors.list.length}`);
+      else { const e = Errors.list[0];
+        if (e.patient !== 'Donna Revel') f.push(`error should name Donna Revel, named "${e.patient}"`);
+        if (!/Activities/.test(e.error)) f.push(`error should name the step (Activities): ${e.error}`);
+        const m = +(e.error.match(/for (\d+) minutes/) || [])[1]; if (!(m >= 1 && m < 3)) f.push(`should trip at about 1 minute, tripped at ${m}`); }
+      const d = D('Donna Revel', '11/12/2026'); if (!d || d.status !== 'Edited' || !d.foto) f.push('what was already done on the first patient should have been saved');
+      if (r[1].status !== 'done') f.push(`second patient should finish, got ${r[1].status}`); expectNote(f, 'Angelina Park', '11/18/2026', 1); } },
+  { name: 'Steady progress is never called stuck, even with a very short limit', sc: { stuckLimit: 0.7 }, q: ['Donna Rev', 'Deborah R (2)'], check: (f, r) => {
+      if (results(r) !== 'done/done') f.push(`statuses were ${results(r)}`); if (Errors.list.length) f.push(`a false "stuck" was logged: ${Errors.list[0].error}`); } },
+  { name: 'Waiting for a person to answer does not count as stuck; 0 turns the watchdog off', sc: {}, q: [], special: async f => {
+      WD.reset(); WD.paused++; SIM.now += 200; if (WD.check(() => ['x', 'y'])) f.push('fired while waiting for a person');
+      WD.paused--; WD.last = SIM.now; if (WD.check(() => ['x', 'y'])) f.push('fired right after the answer');
+      SC.stuckLimit = 0; SIM.now += 500; if (WD.check(() => ['x', 'y'])) f.push('fired with the limit set to 0'); } },
+  { name: 'Two stacked pop-ups are closed with OK before anything else', sc: { popups: 'two' }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Another program jumps in front: Raintree is brought back, no keys sent elsewhere', sc: { ext: true }, q: ['Donna Rev'], check: (f, r) => { if (!RT.events.some(e => e.t === 'ext-shown')) f.push('the other program never appeared, so this proved nothing'); expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Ctrl+S ignored: Esc, then Save in the message', sc: { save: 'nokeys' }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (RT.stats.escNoPopup.length !== 1 || !RT.stats.escNoPopup[0].assessTouched) f.push('Esc on the note should happen once, after the last edit'); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'No save message at all: the toolbar Save is used', sc: { save: 'nomsg' }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: '"Abandon changes?" once: answers No, saves again', sc: { abandon: true }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (!RT.events.some(e => e.t === 'abandon-no')) f.push('the abandon question never appeared'); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Activities Enter misses rows: second pass fixes each one', sc: { flaky: true, screen: 'laptop' }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Reword slips on the first try: retried, facts kept', sc: { rewordFail: 1 }, q: ['Donna Rev'], check: (f, r) => { expectNote(f, 'Donna Revel', '11/12/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Reword slips every try: keeps the original, shows Check, rest still done', sc: { rewordFail: 3 }, q: ['Donna Rev'], check: (f, r) => {
+      const d = D('Donna Revel', '11/12/2026'), s = seed('Donna Revel', '11/12/2026');
+      if (r[0].status !== 'check') f.push(`expected Check, got ${r[0].status}`);
+      if (d.subj !== s.subj || d.assess !== s.assess) f.push('original text should have stayed');
+      if (!d.foto || REASONS[d.reasonIdx] !== TARGET_REASON || d.status !== 'Edited') f.push('the other steps and the save should still have happened');
+      d.acts.forEach((a, i) => { if (s.acts[i].prev === 'Yes' && a.done !== 'Yes') f.push(`"${a.name}" not Done`); }); } },
+  { name: 'Starts on the Schedule tab: finds its way to the sign-off tab', sc: { start: 'schedule' }, q: ['Angelina P'], check: (f, r) => { expectNote(f, 'Angelina Park', '11/18/2026', 1); if (r[0].status !== 'done') f.push(`status was ${r[0].status}`); } },
+  { name: 'Test only: finds the patient, changes nothing', sc: {}, mode: 'dry', q: ['Donna Rev'], check: (f, r) => { if (r[0].status !== 'found') f.push(`expected Found, got ${r[0].status}`); RT.data.drafts.forEach(d => { if (!d.signed && d.status !== 'Draft') f.push('something was changed'); }); if (RT.ui.screen !== 'dashboard') f.push('a note was opened'); }, skipSafe: false },
+  { name: 'Sign guard: a click on Post and Sign is refused', sc: {}, q: [], special: async f => {
+      resetRT(); openDraft(2); setTab('Charges');
+      let refused = false; try { await Eng.click($('[data-rt=post-sign]')); } catch (e) { refused = e.fatal && /never clicks sign/.test(e.message); }
+      if (!refused) f.push('the guard did not refuse'); if (RT.stats.signSynth) f.push('the click went through'); } },
+];
+
+async function runChecks() {
+  if (Eng.running) return;
+  const saved = { ...SC }, rows = [];
+  $('#runChecksBtn').disabled = true; $('#chkSummary').textContent = 'Running…'; Errors.quiet = true;
+  let pass = 0;
+  for (const t of TESTS) {
+    setSC(t.sc || {}); syncControls(); resetRT();
+    Eng.hangDone = false; SIM.now = 0; SIM.slow = 0; WD.reset(); Errors.clear(); Results.clear(); SimStore.reset(); Guard.paused = false; Guard.suspended = true;
+    const fails = [];
+    try {
+      if (t.special) await t.special(fails);
+      else {
+        const items = t.q.map((x, i) => { const e = parseEntry(x); return { id: 900 + i, first: e.first, last: e.last, wf: e.wf || 1, skip: e.skip, skipOn: e.skip.length > 0, status: 'waiting', why: '' }; });
+        const saveQ = Q.items; Q.items = items; renderQueue();
+        const res = await runQueue(items, t.mode || 'run'); Q.items = saveQ; renderQueue();
+        t.check(fails, res); if (t.skipSafe !== false) expectSafe(fails);
+        else { if (RT.stats.signSynth) fails.push('sign click'); }
+      }
+    } catch (e) { fails.push('Error: ' + e.message); }
+    if (!fails.length) pass++;
+    rows.push({ name: t.name, fails });
+    $('#chkSummary').textContent = `Running… ${rows.length}/${TESTS.length}`;
+    await sleepRaw(0);
+  }
+  Object.assign(SC, saved); syncControls(); resetRT(); renderQueue(); Errors.clear(); Results.clear(); Guard.suspended = false; Errors.quiet = false; SIM.now = 0; SIM.slow = 0; WD.reset();
+  $('#chkTable').innerHTML = rows.map(r => `<tr><td class="${r.fails.length ? 'fail' : 'pass'}">${r.fails.length ? '✗' : '✓'}</td><td>${esc(r.name)}${r.fails.length ? `<div class="detail">${r.fails.map(esc).join('<br>')}</div>` : ''}</td></tr>`).join('');
+  $('#chkSummary').innerHTML = `<b class="${pass === TESTS.length ? 'pass' : 'fail'}">${pass} of ${TESTS.length} checks passed</b>`;
+  $('#chkReport').value = `Raintree practice sandbox: ${pass}/${TESTS.length} passed\n` + rows.map(r => `${r.fails.length ? 'FAIL' : 'PASS'}  ${r.name}${r.fails.length ? '\n        ' + r.fails.join('\n        ') : ''}`).join('\n');
+  $('#runChecksBtn').disabled = false;
+  window.__lastChecks = { pass, total: TESTS.length, rows };
+  return window.__lastChecks;
+}
+$('#runChecksBtn').onclick = runChecks;
+$('#copyBtn').onclick = async () => { const t = $('#chkReport'); t.select(); try { await navigator.clipboard.writeText(t.value); } catch (_) { document.execCommand('copy'); } };
+
+/* handles for testing from the console */
+window.__practice = { RT, SC, Eng, Sys, Scr, Q, SIM, WD, Errors, Results, Guard, SimStore, queueAllDrafts, runChecks, runQueue, resetRT, parseEntry, addToQueue, setSC, syncControls, TESTS };
+
+resetRT(); renderQueue(); syncControls();
+})();
+</script>
+</body>
+</html>

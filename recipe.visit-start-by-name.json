@@ -1,0 +1,313 @@
+{
+ "_readme": "Full visit, built from Alexander's screenshots. Opens the patient's visit from the schedule, answers No to the FOTO pop-up, confirms the patient, rewords Subjective Comments, checks Foto not required, picks the not-appropriate reason, sets Done = Yes wherever Prev = Yes on Activities, and rewords Daily Assessment Comments. Never signs. Everything is found by the words on screen. Pop-ups: Enter first, always. If a note doesn't come up, Enter up to 5 times, then the note is closed and the next patient starts.",
+ "window": {
+  "title_re": "ivy[\\s_-]*dat|raintree",
+  "backend": "uia",
+  "timeout": 10,
+  "process": ""
+ },
+ "settings": {
+  "timeout": 8,
+  "pause_between_actions": 0.2,
+  "audit": {
+   "keep_days": 90
+  },
+  "ui": {
+   "title_bar": false
+  },
+  "hands_off": {
+   "enabled": true,
+   "move_pixels": 80
+  },
+  "charges_readback": {
+   "enabled": true,
+   "total_time": "Total\\s+Time\\D{0,15}(\\d+)",
+   "units": "(?:Total\\s+)?(?:Timed\\s+)?Units\\D{0,15}(\\d+)",
+   "eight_minute_rule": false
+  },
+  "similarity": {
+   "enabled": true,
+   "max": 0.7,
+   "min_words": 8
+  },
+  "failure_screenshots": {
+   "enabled": true,
+   "keep_days": 3,
+   "folder": "failure_shots"
+  },
+  "queue_all": {
+   "days": 0
+  },
+  "skip_options": [
+   {
+    "id": "MT",
+    "label": "MT (Manual therapy code)",
+    "match": "manual\\s*ther|\\bMT\\b|97140"
+   }
+  ],
+  "cue": {
+   "enabled": true,
+   "letters": 1,
+   "beep": true
+  },
+  "stuck_minutes": 1,
+  "stuck_grace_minutes": 2,
+  "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+  "cosign": {
+   "_readme": "Co-Sign (batch sign-off). To change any of these, copy them into settings.local.json > settings > cosign.",
+   "pin": "1111",
+   "confirm_first": true,
+   "after_click_seconds": 25,
+   "end_quiet_seconds": 10,
+   "first_note_seconds": 60,
+   "popup_enters": 2
+  }
+ },
+ "reword": {
+  "backend": "ollama",
+  "ollama_model": "llama3.1:8b",
+  "model": "claude-haiku-5-5",
+  "temperature": 0.6,
+  "attempts": 3,
+  "keep_alive": "30m",
+  "timeout": 240,
+  "strength": "standard"
+ },
+ "steps": [
+  {
+   "action": "focus_window",
+   "name": "Bring Raintree dashboard to the front"
+  },
+  {
+   "action": "go_to_drafts",
+   "name": "Go to the dashboard's sign-off tab",
+   "drafts_text": "Draft\\s+Clinical\\s+Documents"
+  },
+  {
+   "action": "double_click_patient",
+   "name": "Open the patient's Daily Note from Draft Clinical Documents",
+   "offset": [
+    0,
+    0
+   ],
+   "pick": "only",
+   "ocr_fallback": true,
+   "fallback_schedule": false,
+   "list": {
+    "heading": "Draft\\s+Clinical\\s+Documents",
+    "row_must_have": "Daily\\s*N",
+    "pick": "earliest",
+    "heading_fuzzy": "Draft Clinical Documents",
+    "max_pages": 12
+   },
+   "open_timeout": 15,
+   "opened_text": "note\\s+for|visit:",
+   "dashboard_text": "Dashboard\\s+for",
+   "enter_retries": 15,
+   "enter_after": 4.0,
+   "enter_every": 3.0,
+   "enter_final_wait": 5.0
+  },
+  {
+   "action": "clear_popups",
+   "name": "Press Enter on every pop-up until the note shows (Histories tab)",
+   "max_popups": 25,
+   "popup_wait": 1.5,
+   "required": false
+  },
+  {
+   "action": "verify_patient",
+   "name": "Confirm the right patient is open",
+   "line_text": "note\\s+[ft]or|visit:",
+   "timeout": 15
+  },
+  {
+   "action": "click_text",
+   "name": "Subjective tab",
+   "text": "\\bS\\w{0,3}bj\\w{0,3}ct\\w*\\b",
+   "pick": "topmost",
+   "navigate": true,
+   "settle": 1.5,
+   "fuzzy": "Subjective",
+   "between": [
+    "Histories",
+    "Objective"
+   ],
+   "tab": true,
+   "expect": "Subjective\\s+Comments|Pain\\s+Rating|Contraindications|Foto\\s+not\\s+required",
+   "keys": "%s",
+   "keys_label": "Alt+S"
+  },
+  {
+   "action": "check_text",
+   "name": "Foto not required",
+   "text": "Foto\\s+not\\s+required",
+   "required": false
+  },
+  {
+   "action": "wait",
+   "name": "Let the Reason list become available",
+   "seconds": 1.2
+  },
+  {
+   "action": "select_text",
+   "name": "Reason: Patient not appropriate for FOTO questionnaire",
+   "label": "\\bReason\\b:?",
+   "near": "Foto\\s+not\\s+required",
+   "option": "not\\s+approp",
+   "option_fuzzy": "not appropriate",
+   "list_wait": 6.0,
+   "max_choices": 15,
+   "required": false,
+   "label_fuzzy": "Reason",
+   "label_right_from_near_h": 22,
+   "rows_down": 4,
+   "trust_rows_down": true
+  },
+  {
+   "action": "reword_box",
+   "name": "Reword Subjective Comments (with the note date)",
+   "heading": "S\\w{0,3}bj\\w{0,3}ct\\w*\\s+Comments|Comments\\s*\\(S\\)",
+   "section": "Subjective",
+   "fuzzy": "Subjective Comments",
+   "required": false,
+   "date_prefix": true
+  },
+  {
+   "action": "click_text",
+   "name": "Activities tab",
+   "text": "\\bActivities\\b",
+   "pick": "topmost",
+   "navigate": true,
+   "settle": 1.5,
+   "fuzzy": "Activities",
+   "between": [
+    "Objective",
+    "Assessment"
+   ],
+   "tab": true,
+   "expect": "\\bExercises\\b|\\bPrev\\b|Activity\\s+Comments|Time-Based",
+   "keys": "%a",
+   "keys_label": "Alt+A"
+  },
+  {
+   "action": "done_from_previous",
+   "name": "Done = Yes wherever Prev = Yes (select them, one Enter; down to the bottom, back up to check)",
+   "prev_header": "^prev",
+   "done_header": "^don",
+   "confirm_list": false,
+   "max_pages": 30,
+   "start_at_top": true,
+   "scroll_notches": -3,
+   "required": false,
+   "max_passes": 3,
+   "settle": 1.0,
+   "min_passes": 2,
+   "enter_marks": true,
+   "keyboard_walk": false,
+   "batch_select": true,
+   "use_shift": true
+  },
+  {
+   "action": "click_text",
+   "name": "Assessment tab",
+   "text": "\\bAssessment\\b",
+   "pick": "topmost",
+   "navigate": true,
+   "settle": 1.5,
+   "fuzzy": "Assessment",
+   "between": [
+    "Activities",
+    "Goals"
+   ],
+   "tab": true,
+   "expect": "Assessment\\s+Comments|Patient.s\\s+Response|Tolerance\\s+to\\s+treatment"
+  },
+  {
+   "action": "reword_box",
+   "name": "Reword Daily Assessment Comments (with the note date)",
+   "heading": "Assessment\\s+Comments",
+   "section": "Assessment",
+   "fuzzy": "Daily Assessment Comments",
+   "required": false,
+   "date_prefix": true
+  },
+  {
+   "action": "click_text",
+   "name": "Charges tab",
+   "text": "\\bCharges\\b",
+   "pick": "topmost",
+   "fuzzy": "Charges",
+   "between": [
+    "Plan",
+    "Tracking"
+   ],
+   "navigate": true,
+   "settle": 2.0,
+   "when": "post_charges",
+   "tab": true,
+   "expect": "Transfer\\s+From|Time\\s+Based\\s+Modalities|Total\\s+Time|Active\\s+Payor",
+   "keys": "%c",
+   "keys_label": "Alt+C"
+  },
+  {
+   "action": "click_text",
+   "name": "Transfer From Activities",
+   "text": "Transfer\\s+From\\s+Activities",
+   "fuzzy": "Transfer From Activities",
+   "settle": 2.5,
+   "when": "post_charges",
+   "required": false,
+   "color_fallback": {
+    "rgb": [
+     255,
+     199,
+     137
+    ],
+    "tolerance": 18,
+    "min_width": 150,
+    "below": "Total\\s+Time",
+    "above": "\\bPost\\s+and\\b",
+    "gap": 20
+   }
+  },
+  {
+   "action": "click_text",
+   "name": "Close the transfer message (OK, if shown)",
+   "text": "^\\s*OK\\s*$",
+   "pick": "topmost",
+   "if_present": true,
+   "wait_for": 3,
+   "settle": 1.5,
+   "when": "post_charges",
+   "required": false
+  },
+  {
+   "action": "check_skipped_charges",
+   "name": "Check that skipped items did not transfer to Charges",
+   "when": "post_charges",
+   "required": false
+  },
+  {
+   "action": "read_back_charges",
+   "name": "Read back the charge totals (Total Time and Units)",
+   "when": "post_charges",
+   "required": false
+  }
+ ],
+ "after_each_note": [
+  {
+   "action": "save_and_return",
+   "name": "Save, then Save and Return to Note (Ctrl+S opens the save page)",
+   "wait_for": 5,
+   "exit_wait": 8,
+   "return_wait": 8,
+   "use_keys": true,
+   "fallback_exit": true
+  },
+  {
+   "action": "go_to_drafts",
+   "name": "Leave the saved note and go to the dashboard's sign-off tab"
+  }
+ ]
+}

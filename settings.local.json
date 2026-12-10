@@ -1,0 +1,10 @@
+{
+  "_readme": "Your own Autopilot settings. Updates never replace this file. Anything here wins over the recipe.",
+  "ui": {
+    "x": 417,
+    "y": 0
+  },
+  "window": {
+    "process": "rtClient.exe"
+  }
+}

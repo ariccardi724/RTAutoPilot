@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Raintree Autopilot — Floating Bar</title>
+<style>
+  :root {
+    --night: #0F1C2E;
+    --deep: #0B1624;
+    --panel: #16283F;
+    --panel-hi: #1F3A5C;
+    --line: #2A4466;
+    --ink: #E8F0F6;
+    --muted: #93A9BF;
+    --sky: #38BDF8;
+    --sky-hi: #7DD3FC;
+    --green: #22C55E;
+    --green-hi: #4ADE80;
+    --red: #EF4444;
+    --red-hi: #F87171;
+    --teal: #6CC9B8;
+    --gold: #F4C27C;
+    --peach: #F29A74;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #08111C;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Floating Bar Shell (customizable width via drag handle) */
+  .shell {
+    width: 820px;
+    min-width: 520px;
+    max-width: calc(100vw - 28px);
+    background: var(--night);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Long Flat Bar */
+  .flat-bar {
+    background: linear-gradient(90deg, #0D1B2E, #132A45);
+    height: 54px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 2px solid var(--gold);
+    user-select: none;
+  }
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-right: 6px;
+    border-right: 1px solid var(--line);
+  }
+  .dot-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4F6680;
+  }
+  .dot.ok { background: var(--teal); box-shadow: 0 0 6px rgba(108,201,184,0.6); }
+  .dot.err { background: var(--peach); }
+
+  .pt-input {
+    flex: 1;
+    min-width: 130px;
+    height: 34px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .pt-input:focus { border-color: var(--sky); }
+
+  .wf-pill {
+    height: 34px;
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wf-pill.chg { color: var(--gold); border-color: var(--gold); }
+
+  /* The 3 Core Action Buttons: Green Check, Flight, Red Stop */
+  .icon-btn {
+    width: 38px;
+    height: 34px;
+    border: none;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.08s, filter 0.12s, opacity 0.12s;
+    flex-shrink: 0;
+  }
+  .icon-btn:active:not(:disabled) { transform: scale(0.95); }
+  .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-check { background: var(--green); color: var(--deep); }
+  .btn-check:hover:not(:disabled) { background: var(--green-hi); }
+
+  .btn-flight { background: var(--sky); color: var(--deep); }
+  .btn-flight:hover:not(:disabled) { background: var(--sky-hi); }
+  .btn-flight.flying { animation: pulse-sky 1.6s infinite; }
+
+  .btn-stop { background: var(--red); color: #fff; }
+  .btn-stop:hover:not(:disabled) { background: var(--red-hi); }
+
+  @keyframes pulse-sky {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.55); }
+    50% { box-shadow: 0 0 0 6px rgba(56,189,248,0); }
+  }
+
+  .queue-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold);
+    min-width: 72px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .queue-badge.flying { color: var(--sky); }
+
+  .expand-btn {
+    width: 32px;
+    height: 34px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .expand-btn:hover { background: var(--panel-hi); color: var(--gold); }
+
+  /* Right-edge drag handle to customize bar width */
+  .resize-handle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 7px;
+    height: 100%;
+    cursor: ew-resize;
+    background: transparent;
+  }
+  .resize-handle:hover { background: rgba(244, 194, 124, 0.25); }
+
+  /* Expandable Drawer */
+  .drawer {
+    display: none;
+    flex-direction: column;
+  }
+  .shell.expanded .drawer { display: flex; }
+
+  .sub-bar {
+    background: var(--deep);
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  .pill-sm {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .pill-sm.live { border-color: var(--teal); color: var(--teal); }
+
+  .pane { display: none; padding: 12px 14px; flex-direction: column; gap: 10px; }
+  .pane.active { display: flex; }
+
+  .row-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, textarea, input[type="text"] {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+  .teal { color: var(--teal); }
+  .peach { color: var(--peach); }
+  .sky { color: var(--sky); }
+
+  .queue-box {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    min-height: 140px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .pt-row {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .pt-row:last-child { border-bottom: none; }
+  .pt-row.selected { background: var(--panel-hi); }
+  .pt-stripe { width: 4px; flex-shrink: 0; }
+  .pt-body { flex: 1; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .pt-top { display: flex; align-items: center; gap: 8px; }
+  .pt-name { font-weight: 600; font-size: 13px; flex: 1; }
+  .pt-status { font-size: 12px; font-weight: 600; min-width: 64px; text-align: right; }
+  .pt-reason { font-size: 11.5px; color: var(--muted); padding-left: 22px; }
+
+  .log-box {
+    background: var(--deep);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    height: 125px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #CFE0EE;
+    display: none;
+  }
+  .log-box.open { display: block; }
+
+  .code-area {
+    width: 100%;
+    min-height: 170px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    resize: vertical;
+  }
+  .step-list { display: flex; flex-direction: column; gap: 5px; max-height: 200px; overflow-y: auto; }
+  .step-item {
+    background: var(--deep);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--panel-hi);
+    color: var(--sky);
+    font-family: Consolas, monospace;
+  }
+  .check-pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11.5px;
+    background: var(--deep);
+    border: 1px solid var(--line);
+    margin: 0 6px 4px 0;
+  }
+  .check-pill.ok { border-color: var(--teal); color: var(--teal); }
+  .check-pill.fail { border-color: var(--peach); color: var(--peach); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(6,12,20,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--night);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    max-width: 420px;
+    width: 100%;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal h3 { margin: 0; color: var(--gold); font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div id="shell" class="shell">
+  <!-- LONG, FLAT FLOATING BAR -->
+  <div class="flat-bar">
+    <div class="dots">
+      <span class="dot-item" id="light-raintree" title="Raintree Dashboard"><span class="dot"></span>RT</span>
+      <span class="dot-item" id="light-reader" title="Windows OCR Reader"><span class="dot"></span>OCR</span>
+      <span class="dot-item" id="light-reword" title="Ollama Rewording"><span class="dot"></span>AI</span>
+    </div>
+
+    <input id="patientInput" class="pt-input" type="text" placeholder="Checked-in patient (e.g. Donna R)" />
+    <button id="quickWfBtn" class="wf-pill" title="Toggle Note vs Note + Charges">1: Note</button>
+
+    <!-- 1. GREEN CHECK: Add to queue -->
+    <button id="checkBtn" class="icon-btn btn-check" title="Add patient to queue (Green Check)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </button>
+
+    <!-- 2. FLIGHT BUTTON: Run queue continuously until stopped -->
+    <button id="flightBtn" class="icon-btn btn-flight" title="Start Flight — run queue continuously off Dashboard Sign-Off until stopped">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+      </svg>
+    </button>
+
+    <!-- 3. RED STOP BUTTON: Stop queue -->
+    <button id="stopBtn" class="icon-btn btn-stop" title="Stop Flight (Red Stop)" disabled>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+      </svg>
+    </button>
+
+    <span id="queueBadge" class="queue-badge">0 queued</span>
+    <button id="expandBtn" class="expand-btn" title="Expand / Contract panel">&#9662;</button>
+  </div>
+
+  <!-- EXPANDABLE DRAWER -->
+  <div class="drawer">
+    <div class="sub-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="queue">Queue</button>
+        <button class="tab-btn" data-tab="recipe">Recipe &amp; Safety</button>
+        <button class="tab-btn" data-tab="reword">Reword Lab</button>
+        <button class="tab-btn" data-tab="bridge">Bridge</button>
+        <button class="tab-btn" data-tab="results" id="resultsTabBtn">Results</button>
+        <button class="tab-btn" data-tab="errors" id="errorsTabBtn">Errors</button>
+      </div>
+      <div class="row-inline">
+        <button id="sizeSlim" class="pill-sm" title="Narrow bar">Slim</button>
+        <button id="sizeWide" class="pill-sm" title="Wide bar">Wide</button>
+        <button id="engineModeBtn" class="pill-sm">Simulation</button>
+      </div>
+    </div>
+
+    <!-- TAB: QUEUE -->
+    <div id="pane-queue" class="pane active">
+      <div class="row-inline" style="justify-content:space-between;">
+        <span id="nowLine" class="sky" style="font-size:12.5px;">Idle — runs off Raintree Dashboard Sign-Off page.</span>
+        <select id="runMode">
+          <option value="run">Run on its own</option>
+          <option value="step">Ask me before each change</option>
+          <option value="dry" selected>Test only (Sign-Off check)</option>
+        </select>
+      </div>
+      <div id="hintText" class="muted">Type a checked-in patient above and click the green &#10003; to queue (works even while flying). Drag right edge to resize bar.</div>
+      <div id="queueBox" class="queue-box"></div>
+      <div class="row-inline" style="justify-content:space-between;">
+        <div class="row-inline">
+          <button id="detailsBtn" class="pill-sm">Show details</button>
+          <button id="clearDoneBtn" class="pill-sm">Clear finished</button>
+        </div>
+        <span class="muted">Press Esc to stop. Review &amp; sign notes yourself.</span>
+      </div>
+      <div id="logBox" class="log-box"></div>
+    </div>
+
+    <!-- TAB: RECIPE -->
+    <div id="pane-recipe" class="pane">
+      <div class="row-inline" style="justify-content:space-between;">
+        <span id="recipeGuardMsg" class="muted">Sign/finalize/submit controls are always blocked.</span>
+        <div class="row-inline">
+          <button id="validateRecipeBtn" class="pill-sm">Validate</button>
+          <button id="saveRecipeBtn" class="pill-sm live">Save Recipe</button>
+        </div>
+      </div>
+      <div id="stepList" class="step-list"></div>
+      <textarea id="recipeJson" class="code-area" spellcheck="false"></textarea>
+    </div>
+
+    <!-- TAB: REWORD LAB -->
+    <div id="pane-reword" class="pane">
+      <div class="row-inline">
+        <input id="rwPatient" type="text" value="Donna Revis" style="flex:1;" />
+        <select id="rwMode">
+          <option value="sim">Simulated</option>
+          <option value="ollama">Live Ollama (via Bridge)</option>
+        </select>
+        <button id="rwRunBtn" class="pill-sm live">Test Reword</button>
+      </div>
+      <textarea id="rwInput" class="code-area" style="min-height:70px;">10/09/2026: Donna Revis reports left knee pain at 4/10 today with stairs. Denies swelling. Tolerated 25 minutes of exercise.</textarea>
+      <textarea id="rwOutput" class="code-area" style="min-height:70px;" readonly placeholder="Reworded output appears here..."></textarea>
+      <div id="rwChecks"></div>
+    </div>
+
+    <!-- TAB: RESULTS -->
+    <div id="pane-results" class="pane">
+      <div class="row-inline" style="justify-content:space-between;">
+        <span id="resultsHint" class="muted">Nothing has run yet.</span>
+        <div class="row-inline"><button id="resultsCopyBtn" class="pill-sm">Copy</button><button id="resultsClearBtn" class="pill-sm">Clear</button></div>
+      </div>
+      <div id="resultsList" class="step-list" style="max-height:260px;"></div>
+    </div>
+
+    <!-- TAB: ERRORS -->
+    <div id="pane-errors" class="pane">
+      <div class="row-inline" style="justify-content:space-between;">
+        <span id="errorsHint" class="muted">Nothing has gotten stuck.</span>
+        <div class="row-inline"><button id="errorsCopyBtn" class="pill-sm">Copy</button><button id="errorsClearBtn" class="pill-sm">Clear</button></div>
+      </div>
+      <div id="errorsList" class="step-list" style="max-height:260px;"></div>
+    </div>
+
+    <!-- TAB: BRIDGE -->
+    <div id="pane-bridge" class="pane">
+      <div class="muted" style="line-height:1.5;">
+        For a true <strong>Windows Always-On-Top</strong> floating bar that stays above Raintree, double-click <code>Start Floating Bar.bat</code> (runs <code>autopilot_app.pyw</code>).<br/>
+        To use this HTML bar live with Raintree instead, double-click <code>Start Web Autopilot.bat</code> (runs <code>bridge.py</code>).
+      </div>
+      <div class="row-inline">
+        <input id="bridgeUrlInput" type="text" value="http://127.0.0.1:8765" style="flex:1;" />
+        <button id="pingBridgeBtn" class="pill-sm live">Check Bridge</button>
+      </div>
+      <div id="bridgeDiag" class="muted">Bridge: not checked yet.</div>
+    </div>
+  </div>
+
+  <div id="resizeHandle" class="resize-handle" title="Drag to resize bar width"></div>
+</div>
+
+<!-- MODAL -->
+<div id="askModal" class="modal-bg">
+  <div class="modal">
+    <h3>Autopilot needs you</h3>
+    <div id="askPrompt" style="font-size:13px;white-space:pre-wrap;"></div>
+    <input id="askInput" type="text" style="display:none;" />
+    <div id="askButtons" class="row-inline"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DEFAULT_RECIPE = {
+  "_readme": "Full visit, built from Alexander's screenshots. Opens the patient's visit from the schedule, answers No to the FOTO pop-up, confirms the patient, rewords Subjective Comments, checks Foto not required, picks the not-appropriate reason, sets Done = Yes wherever Prev = Yes on Activities, and rewords Daily Assessment Comments. Never signs. Everything is found by the words on screen.",
+  "window": {
+    "title_re": "ivy[\\s_-]*dat|raintree",
+    "backend": "uia",
+    "timeout": 10,
+    "process": ""
+  },
+  "settings": {
+    "timeout": 8,
+    "pause_between_actions": 0.2,
+    "cue": {
+      "enabled": true,
+      "letters": 1,
+      "beep": true
+    },
+    "hands_off": {
+      "enabled": true,
+      "move_pixels": 80
+    },
+    "charges_readback": {
+      "enabled": true,
+      "total_time": "Total\\s+Time\\D{0,15}(\\d+)",
+      "units": "(?:Total\\s+)?(?:Timed\\s+)?Units\\D{0,15}(\\d+)",
+      "eight_minute_rule": false
+    },
+    "similarity": {
+      "enabled": true,
+      "max": 0.7,
+      "min_words": 8
+    },
+    "failure_screenshots": {
+      "enabled": true,
+      "keep_days": 3,
+      "folder": "failure_shots"
+    },
+    "queue_all": {
+      "days": 0
+    },
+    "skip_options": [
+      { "id": "MT", "label": "MT (Manual therapy code)", "match": "manual\\s*ther|\\bMT\\b|97140" }
+    ],
+    "stuck_minutes": 1,
+    "stuck_grace_minutes": 2,
+    "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
+  },
+  "reword": {
+    "backend": "ollama",
+    "ollama_model": "llama3.1:8b",
+    "model": "claude-haiku-5-5",
+    "temperature": 0.6,
+    "attempts": 3,
+    "keep_alive": "30m",
+    "timeout": 240
+  },
+  "steps": [
+    {
+      "action": "focus_window",
+      "name": "Bring Raintree dashboard to the front"
+    },
+    {
+      "action": "go_to_drafts",
+      "name": "Go to the dashboard's sign-off tab",
+      "drafts_text": "Draft\\s+Clinical\\s+Documents"
+    },
+    {
+      "action": "double_click_patient",
+      "name": "Open the patient's Daily Note from Draft Clinical Documents",
+      "offset": [
+        0,
+        0
+      ],
+      "pick": "only",
+      "ocr_fallback": true,
+      "fallback_schedule": false,
+      "list": {
+        "heading": "Draft\\s+Clinical\\s+Documents",
+        "row_must_have": "Daily\\s*N",
+        "pick": "earliest",
+        "heading_fuzzy": "Draft Clinical Documents",
+        "max_pages": 12
+      },
+      "open_timeout": 15,
+      "opened_text": "note\\s+for|visit:",
+      "dashboard_text": "Dashboard\\s+for"
+    },
+    {
+      "action": "clear_popups",
+      "name": "Press OK on every pop-up until the note shows (Histories tab)",
+      "max_popups": 8,
+      "popup_wait": 1.5,
+      "required": false
+    },
+    {
+      "action": "verify_patient",
+      "name": "Confirm the right patient is open",
+      "line_text": "note\\s+[ft]or|visit:",
+      "timeout": 15
+    },
+    {
+      "action": "click_text",
+      "name": "Subjective tab",
+      "text": "\\bS\\w{0,3}bj\\w{0,3}ct\\w*\\b",
+      "pick": "topmost",
+      "navigate": true,
+      "settle": 1.5,
+      "fuzzy": "Subjective",
+      "between": [
+        "Histories",
+        "Objective"
+      ],
+      "tab": true,
+      "expect": "Subjective\\s+Comments|Pain\\s+Rating|Contraindications|Foto\\s+not\\s+required",
+      "keys": "%s",
+      "keys_label": "Alt+S"
+    },
+    {
+      "action": "check_text",
+      "name": "Foto not required",
+      "text": "Foto\\s+not\\s+required",
+      "required": false
+    },
+    {
+      "action": "wait",
+      "name": "Let the Reason list become available",
+      "seconds": 1.2
+    },
+    {
+      "action": "select_text",
+      "name": "Reason: Patient not appropriate for FOTO questionnaire",
+      "label": "\\bReason\\b:?",
+      "near": "Foto\\s+not\\s+required",
+      "option": "not\\s+approp",
+      "option_fuzzy": "not appropriate",
+      "list_wait": 6.0,
+      "max_choices": 15,
+      "required": false,
+      "label_fuzzy": "Reason",
+      "label_right_from_near_h": 22,
+      "rows_down": 4,
+      "trust_rows_down": true
+    },
+    {
+      "action": "reword_box",
+      "name": "Reword Subjective Comments (with the note date)",
+      "heading": "S\\w{0,3}bj\\w{0,3}ct\\w*\\s+Comments|Comments\\s*\\(S\\)",
+      "section": "Subjective",
+      "fuzzy": "Subjective Comments",
+      "required": false,
+      "date_prefix": true
+    },
+    {
+      "action": "click_text",
+      "name": "Activities tab",
+      "text": "\\bActivities\\b",
+      "pick": "topmost",
+      "navigate": true,
+      "settle": 1.5,
+      "fuzzy": "Activities",
+      "between": [
+        "Objective",
+        "Assessment"
+      ],
+      "tab": true,
+      "expect": "\\bExercises\\b|\\bPrev\\b|Activity\\s+Comments|Time-Based",
+      "keys": "%a",
+      "keys_label": "Alt+A"
+    },
+    {
+      "action": "done_from_previous",
+      "name": "Done = Yes wherever Prev = Yes (select them, one Enter; down to the bottom, back up to check)",
+      "prev_header": "^prev",
+      "done_header": "^don",
+      "confirm_list": false,
+      "max_pages": 30,
+      "start_at_top": true,
+      "scroll_notches": -3,
+      "required": false,
+      "max_passes": 3,
+      "settle": 1.0,
+      "min_passes": 2,
+      "enter_marks": true,
+      "keyboard_walk": false,
+      "batch_select": true,
+      "use_shift": true
+    },
+    {
+      "action": "click_text",
+      "name": "Assessment tab",
+      "text": "\\bAssessment\\b",
+      "pick": "topmost",
+      "navigate": true,
+      "settle": 1.5,
+      "fuzzy": "Assessment",
+      "between": [
+        "Activities",
+        "Goals"
+      ],
+      "tab": true,
+      "expect": "Assessment\\s+Comments|Patient.s\\s+Response|Tolerance\\s+to\\s+treatment"
+    },
+    {
+      "action": "reword_box",
+      "name": "Reword Daily Assessment Comments (with the note date)",
+      "heading": "Assessment\\s+Comments",
+      "section": "Assessment",
+      "fuzzy": "Daily Assessment Comments",
+      "required": false,
+      "date_prefix": true
+    },
+    {
+      "action": "click_text",
+      "name": "Charges tab",
+      "text": "\\bCharges\\b",
+      "pick": "topmost",
+      "fuzzy": "Charges",
+      "between": [
+        "Plan",
+        "Tracking"
+      ],
+      "navigate": true,
+      "settle": 2.0,
+      "when": "post_charges",
+      "tab": true,
+      "expect": "Transfer\\s+From|Time\\s+Based\\s+Modalities|Total\\s+Time|Active\\s+Payor",
+      "keys": "%c",
+      "keys_label": "Alt+C"
+    },
+    {
+      "action": "click_text",
+      "name": "Transfer From Activities",
+      "text": "Transfer\\s+From\\s+Activities",
+      "fuzzy": "Transfer From Activities",
+      "settle": 2.5,
+      "when": "post_charges",
+      "required": false,
+      "color_fallback": {
+        "rgb": [
+          255,
+          199,
+          137
+        ],
+        "tolerance": 18,
+        "min_width": 150,
+        "below": "Total\\s+Time",
+        "above": "\\bPost\\s+and\\b",
+        "gap": 20
+      }
+    },
+    {
+      "action": "click_text",
+      "name": "Close the transfer message (OK, if shown)",
+      "text": "^\\s*OK\\s*$",
+      "pick": "topmost",
+      "if_present": true,
+      "wait_for": 3,
+      "settle": 1.5,
+      "when": "post_charges",
+      "required": false
+    },
+    {
+      "action": "check_skipped_charges",
+      "name": "Check that skipped items did not transfer to Charges",
+      "when": "post_charges",
+      "required": false
+    },
+    {
+      "action": "read_back_charges",
+      "name": "Read back the charge totals (Total Time and Units)",
+      "when": "post_charges",
+      "required": false
+    }
+  ],
+  "after_each_note": [
+    {
+      "action": "save_and_return",
+      "name": "Save, then Save and Return to Note (Ctrl+S opens the save page)",
+      "wait_for": 5,
+      "exit_wait": 8,
+      "return_wait": 8,
+      "use_keys": true,
+      "fallback_exit": true
+    },
+    {
+      "action": "go_to_drafts",
+      "name": "Leave the saved note and go to the dashboard's sign-off tab"
+    }
+  ]
+};
+  const STATUS_META = {
+    waiting:  ["Queued",    "#93A9BF"],
+    running:  ["Working",   "#38BDF8"],
+    done:     ["Done",      "#6CC9B8"],
+    skipped:  ["Skipped",   "#F29A74"],
+    check:    ["Check",     "#F4C27C"],
+    notrun:   ["Stopped",   "#7D8FA3"],
+    found:    ["Found",     "#6CC9B8"],
+    notfound: ["Not found", "#F29A74"],
+  };
+  const FORBIDDEN_RX = /\b(sign|signature|finali[sz]e|submit|e-?sign|attest)\b/i;
+
+  let nextId = 1;
+  const state = {
+    liveBridge: false,
+    bridgeOnline: false,
+    bridgeUrl: "http://127.0.0.1:8765",
+    flying: false,
+    workerActive: false,
+    activePatient: null,
+    quickWf: 1,
+    selected: null,
+    patients: [],
+    lights: { raintree: true, reader: true, reword: true },
+    recipe: DEFAULT_RECIPE,
+    sse: null,
+  };
+
+  const $ = id => document.getElementById(id);
+  const shell = $("shell");
+  const patientInput = $("patientInput");
+  const queueBox = $("queueBox");
+  const logBox = $("logBox");
+  const nowLine = $("nowLine");
+  const queueBadge = $("queueBadge");
+
+  // Drag right edge to resize floating bar width
+  (() => {
+    let dragging = false, startX = 0, startW = 0;
+    $("resizeHandle").addEventListener("mousedown", e => {
+      dragging = true;
+      startX = e.clientX;
+      startW = shell.offsetWidth;
+      e.preventDefault();
+    });
+    window.addEventListener("mousemove", e => {
+      if (!dragging) return;
+      const w = Math.max(520, Math.min(window.innerWidth - 28, startW + (e.clientX - startX) * 2));
+      shell.style.width = w + "px";
+    });
+    window.addEventListener("mouseup", () => { dragging = false; });
+  })();
+
+  function skipOptions() {
+    const o = state.recipe && state.recipe.settings && state.recipe.settings.skip_options;
+    const list = (o && o.length ? o : [{ id: "MT", label: "MT (Manual therapy code)" }]);
+    return list.filter(x => x.id).map(x => ({ id: String(x.id).toUpperCase(), label: x.label || x.id }));
+  }
+
+  function parseQueue(raw, defaultWf = 1) {
+    const entries = (raw || "").split("\n").filter(l => !l.trim().startsWith("#")).join("\n").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);   // a comment line may hold commas
+    const good = [], bad = [];
+    for (let e of entries) {
+      let wf = defaultWf, skip = [];
+      const tm = e.match(/\[\s*skip\s+([^\]]*)\]/i);   // "[skip MT+Ice]": items to leave alone for this patient
+      if (tm) {
+        skip = tm[1].split(/[+/&\s]+/).filter(Boolean).map(t => t.toUpperCase());
+        e = (e.slice(0, tm.index) + " " + e.slice(tm.index + tm[0].length)).trim();
+      }
+      const m = e.match(/\(\s*([12])\s*\)\s*$/);
+      if (m) { wf = parseInt(m[1], 10); e = e.slice(0, m.index).trim(); }
+      const parts = e.replace(/\./g, " ").split(/\s+/).filter(Boolean);
+      if (parts.length >= 2 && /^[A-Za-z][A-Za-z'-]*$/.test(parts[parts.length - 1])) {
+        const cap = w => w.replace(/[A-Za-z]+/g, s => s[0].toUpperCase() + s.slice(1).toLowerCase());
+        good.push({
+          id: nextId++,
+          first: parts.slice(0, -1).map(cap).join(" "),
+          initial: cap(parts[parts.length - 1]),
+          workflow: wf,
+          skip,
+          skipOn: skip.length > 0,
+          status: "waiting",
+          reason: "",
+        });
+      } else {
+        bad.push(e);
+      }
+    }
+    return { good, bad };
+  }
+
+  function serializeQueue() {
+    const keep = state.patients
+      .filter(p => p.status !== "done" && p.status !== "check")
+      .map(p => `${p.first} ${p.initial}${p.workflow === 2 ? " (2)" : ""}${p.skipOn && p.skip && p.skip.length ? ` [skip ${p.skip.join("+")}]` : ""}`);
+    return "# One patient per line: first name and last initial, e.g. Donna R\n" + (keep.length ? keep.join("\n") + "\n" : "");
+  }
+
+  async function syncQueueToBridge() {
+    if (!state.liveBridge || !state.bridgeOnline) return;
+    try {
+      await fetch(`${state.bridgeUrl}/api/queue`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: serializeQueue() }),
+      });
+    } catch (_) {}
+  }
+
+  function renderLights() {
+    for (const k of ["raintree","reader","reword"]) {
+      $("light-" + k).querySelector(".dot").className = "dot " + (state.lights[k] ? "ok" : "err");
+    }
+    $("engineModeBtn").textContent = state.liveBridge ? "Live Bridge" : "Simulation";
+    $("engineModeBtn").classList.toggle("live", state.liveBridge);
+  }
+
+  function renderQueue() {
+    const waiting = state.patients.filter(p => p.status === "waiting").length;
+    if (state.flying) {
+      queueBadge.className = "queue-badge flying";
+      queueBadge.textContent = state.activePatient
+        ? `✈ ${state.activePatient.first} ${state.activePatient.initial}`
+        : `✈ Wait (${waiting})`;
+    } else {
+      queueBadge.className = "queue-badge";
+      queueBadge.textContent = `${waiting} queued`;
+    }
+
+    queueBox.innerHTML = "";
+    if (!state.patients.length) {
+      queueBox.innerHTML = '<div class="muted" style="padding:14px;">Queue empty. Type a checked-in patient above and click the green &#10003;.</div>';
+      return;
+    }
+    state.patients.forEach((p, idx) => {
+      const [stText, stColor] = STATUS_META[p.status] || ["", "#93A9BF"];
+      const row = document.createElement("div");
+      row.className = "pt-row" + (idx === state.selected ? " selected" : "");
+      row.innerHTML = `
+        <div class="pt-stripe" style="background:${stColor}"></div>
+        <div class="pt-body">
+          <div class="pt-top">
+            <span class="muted" style="width:20px;">${idx + 1}.</span>
+            <span class="pt-name">${p.first} ${p.initial}</span>
+            <select style="padding:2px 6px;font-size:11.5px;" ${p.status === "running" ? "disabled" : ""}>
+              <option value="1" ${p.workflow === 1 ? "selected" : ""}>1: note</option>
+              <option value="2" ${p.workflow === 2 ? "selected" : ""}>2: +charges</option>
+            </select>
+            <span class="pt-status" style="color:${stColor}">${stText}</span>
+          </div>
+          ${p.status === "waiting" || p.status === "running" ? `
+          <div class="pt-skip" style="display:flex;gap:8px;align-items:center;padding:2px 0 0 24px;font-size:12px;">
+            <label style="display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" class="skip-on" ${p.skipOn ? "checked" : ""} ${p.status === "running" ? "disabled" : ""}> Skip</label>
+            ${p.skipOn ? `<details class="skip-dd" style="position:relative;">
+              <summary style="cursor:pointer;list-style:none;background:#1F3A5C;color:#F4C27C;border-radius:5px;padding:1px 8px;">${p.skip.length ? p.skip.join(", ") : "Choose items"} &#9662;</summary>
+              <div class="skip-menu" style="position:absolute;z-index:20;margin-top:3px;min-width:230px;background:#16283F;border:1px solid #2A4466;border-radius:6px;padding:6px 8px;box-shadow:0 6px 16px rgba(0,0,0,.45);">
+                ${skipOptions().map(o => `<label style="display:flex;gap:6px;align-items:center;padding:2px 0;cursor:pointer;"><input type="checkbox" data-id="${o.id}" ${p.skip.includes(o.id) ? "checked" : ""}> ${o.label}</label>`).join("")}
+              </div></details>` : ""}
+          </div>` : ""}
+          ${p.reason ? `<div class="pt-reason">${p.reason}</div>` : ""}
+        </div>`;
+      const skipArea = row.querySelector(".pt-skip");
+      if (skipArea) {
+        skipArea.addEventListener("click", e => e.stopPropagation());
+        skipArea.querySelector(".skip-on").addEventListener("change", e => {
+          p.skipOn = e.target.checked;
+          if (!p.skipOn) p.skip = [];   // unticking clears the list, so nothing is skipped by accident
+          syncQueueToBridge();
+          renderQueue();
+        });
+        skipArea.querySelectorAll(".skip-menu input").forEach(cb => cb.addEventListener("change", () => {
+          const order = skipOptions().map(o => o.id);
+          p.skip = [...skipArea.querySelectorAll(".skip-menu input:checked")].map(x => x.dataset.id).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+          skipArea.querySelector("summary").innerHTML = (p.skip.length ? p.skip.join(", ") : "Choose items") + " &#9662;";
+          syncQueueToBridge();   // the menu stays open so several items can be ticked
+        }));
+      }
+      const sel = row.querySelector("select");
+      sel.addEventListener("click", e => e.stopPropagation());
+      sel.addEventListener("change", e => {
+        p.workflow = parseInt(e.target.value, 10);
+        syncQueueToBridge();
+      });
+      row.addEventListener("click", () => {
+        state.selected = state.selected === idx ? null : idx;
+        renderQueue();
+      });
+      queueBox.appendChild(row);
+    });
+  }
+
+  function appendLog(line) {
+    logBox.textContent += (logBox.textContent ? "\n" : "") + line;
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function addPatients() {
+    const raw = patientInput.value.trim();
+    if (!raw) return;
+    const { good, bad } = parseQueue(raw, state.quickWf);
+    if (bad.length) {
+      $("hintText").textContent = "Use First + Last initial (e.g. Donna R). Check: " + bad.join(", ");
+      $("hintText").className = "muted peach";
+    } else {
+      $("hintText").textContent = "Added to queue.";
+      $("hintText").className = "muted teal";
+    }
+    const existing = new Set(state.patients.filter(p => p.status === "waiting" || p.status === "running")
+      .map(p => `${p.first.toLowerCase()}|${p.initial.toLowerCase()}`));
+    let added = 0;
+    good.forEach(p => {
+      const k = `${p.first.toLowerCase()}|${p.initial.toLowerCase()}`;
+      if (!existing.has(k)) { state.patients.push(p); added++; }
+    });
+    if (added) {
+      patientInput.value = "";
+      renderQueue();
+      syncQueueToBridge();
+      if (state.flying && !state.workerActive) runNextInFlight();
+    }
+  }
+
+  // ---------- Continuous Flight Loop (runs until Red Stop)
+  async function startFlight() {
+    if (state.flying) return;
+    const unfinished = state.patients.filter(p => p.status === "waiting" && p.skipOn && !(p.skip && p.skip.length)).map(p => `${p.first} ${p.initial}`);
+    if (unfinished.length) {   // Skip ticked with nothing chosen would bill something that was meant to be left out
+      nowLine.textContent = `Not started: Skip is ticked for ${unfinished.join(", ")} but no items are chosen. Pick an item, or untick Skip.`;
+      shell.classList.add("expanded");
+      return;
+    }
+    if (state.liveBridge && !state.bridgeOnline) {
+      const ok = await checkBridge();
+      if (!ok) {
+        nowLine.textContent = "Bridge offline. Start bridge.py or switch to Simulation.";
+        shell.classList.add("expanded");
+        return;
+      }
+    }
+    state.flying = true;
+    $("flightBtn").disabled = true;
+    $("flightBtn").classList.add("flying");
+    $("stopBtn").disabled = false;
+    $("runMode").disabled = true;
+    appendLog("=== Flight started (continuous queue mode) ===");
+    renderQueue();
+    runNextInFlight();
+  }
+
+  async function stopFlight() {
+    state.flying = false;
+    $("stopBtn").disabled = true;
+    nowLine.textContent = "Stopping after current action...";
+    appendLog("=== Stop requested ===");
+    if (state.liveBridge && state.bridgeOnline) {
+      try { await fetch(`${state.bridgeUrl}/api/stop`, { method: "POST", body: "{}" }); } catch (_) {}
+    }
+    if (!state.workerActive) finishFlight();
+  }
+
+  function finishFlight() {
+    state.flying = false;
+    state.workerActive = false;
+    state.activePatient = null;
+    $("flightBtn").disabled = false;
+    $("flightBtn").classList.remove("flying");
+    $("stopBtn").disabled = true;
+    $("runMode").disabled = false;
+    nowLine.textContent = "Stopped. Review and sign completed notes in Raintree.";
+    renderQueue();
+  }
+
+  async function runNextInFlight() {
+    if (!state.flying || state.workerActive) return;
+    const nxt = state.patients.find(p => p.status === "waiting");
+    if (!nxt) {
+      state.activePatient = null;
+      nowLine.textContent = "In flight — waiting for checked-in patients (click green ✓ to add, red ■ to stop).";
+      renderQueue();
+      return;
+    }
+    state.workerActive = true;
+    state.activePatient = nxt;
+    nxt.status = "running";
+    nxt.reason = "";
+    renderQueue();
+    nowLine.textContent = `Working on ${nxt.first} ${nxt.initial}...`;
+
+    if (state.liveBridge) {
+      try {
+        const r = await fetch(`${state.bridgeUrl}/api/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patients: `${nxt.first} ${nxt.initial} (${nxt.workflow})`,
+            mode: $("runMode").value,
+            cid: nxt.id,
+          }),
+        });
+        if (!r.ok) {
+          const d = await r.json();
+          nxt.status = "skipped";
+          nxt.reason = d.message || "Launch failed";
+          state.workerActive = false;
+          finishFlight();
+        }
+      } catch (e) {
+        nxt.status = "skipped";
+        nxt.reason = e.message;
+        state.workerActive = false;
+        finishFlight();
+      }
+      return;
+    }
+
+    // Simulation mode
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+    const mode = $("runMode").value;
+    const steps = mode === "dry"
+      ? (state.recipe.steps || []).filter(s => ["focus_window","go_to_drafts","double_click_patient"].includes(s.action))
+      : [...(state.recipe.steps || []), ...(state.recipe.after_each_note || [])];
+    appendLog(`
+=== ${nxt.first} ${nxt.initial} [Workflow ${nxt.workflow}] ===`);
+    for (const st of steps) {
+      if (!state.flying) break;
+      if (st.when === "post_charges" && nxt.workflow !== 2) continue;
+      nowLine.textContent = `${nxt.first} ${nxt.initial}: ${st.name || st.action}`;
+      appendLog("> " + (st.name || st.action));
+      if (mode === "step") {
+        const ans = await new Promise(resolve => openAskModal(`Next: ${st.name || st.action}.
+Enter = do it, s = skip, q = quit:`, resolve));
+        if (ans === "q") { state.flying = false; break; }
+        if (ans === "s") continue;
+      } else {
+        await sleep(220);
+      }
+    }
+    nxt.status = !state.flying ? "notrun" : (mode === "dry" ? "found" : "done");
+    state.workerActive = false;
+    state.activePatient = null;
+    renderQueue();
+    if (state.flying) setTimeout(runNextInFlight, 350);
+    else finishFlight();
+  }
+
+  function openAskModal(promptText, onAnswer) {
+    const bg = $("askModal");
+    $("askPrompt").textContent = promptText.trim();
+    const inp = $("askInput");
+    const btns = $("askButtons");
+    btns.innerHTML = "";
+    inp.value = "";
+    const low = promptText.toLowerCase();
+    let choices;
+    if (low.includes("s = skip")) {
+      inp.style.display = "none";
+      choices = [["Do it", ""], ["Skip", "s"], ["Stop", "q"]];
+    } else if (low.includes("n = next")) {
+      inp.style.display = "none";
+      choices = [["Open this one", ""], ["Next", "n"], ["Stop", "q"]];
+    } else {
+      inp.style.display = "block";
+      choices = [["OK", null], ["Stop", "q"]];
+    }
+    const done = val => { bg.classList.remove("open"); onAnswer(val === null ? inp.value.trim() : val); };
+    choices.forEach(([label, val], i) => {
+      const b = document.createElement("button");
+      b.className = "pill-sm" + (i === 0 ? " live" : "");
+      b.textContent = label;
+      b.addEventListener("click", () => done(val));
+      btns.appendChild(b);
+    });
+    bg.classList.add("open");
+  }
+
+  // ---------- Bridge & SSE
+  async function checkBridge(quiet = false) {
+    state.bridgeUrl = $("bridgeUrlInput").value.replace(/\/+$/, "");
+    try {
+      const r = await fetch(`${state.bridgeUrl}/api/status`);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const d = await r.json();
+      state.bridgeOnline = true;
+      state.lights.raintree = d.raintree.ok;
+      state.lights.reader = d.reader.ok;
+      state.lights.reword = d.reword.ok;
+      $("bridgeDiag").innerHTML = '<span class="teal">Bridge connected.</span> Live mode ready.';
+      if (!state.sse) connectSSE();
+      renderLights();
+      return true;
+    } catch (_) {
+      state.bridgeOnline = false;
+      if (!quiet) $("bridgeDiag").innerHTML = '<span class="peach">Bridge offline.</span> Run <code>Start Web Autopilot.bat</code>.';
+      renderLights();
+      return false;
+    }
+  }
+
+  // ---------- Results tab: one place to review every patient before signing (kept only while this page is open)
+  const results = [];
+  const RESULT_WORD = { done: "Done", check: "Check", skipped: "Skipped", notfound: "Not found", found: "Found", notrun: "Not run" };
+  const RESULT_COLOR = { Done: "#6CC9B8", Check: "#F4C27C", Skipped: "#F29A74", "Not found": "#F29A74", Found: "#6CC9B8", "Not run": "#93A9BF" };
+  function recordResult(p, status, why) {
+    if (!p || !RESULT_WORD[status]) return;
+    const d = new Date();
+    results.push({ time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, patient: `${p.first} ${p.initial}`, result: RESULT_WORD[status], why: (why && why !== "finished" && why !== "found") ? why : "" });
+    drawResults();
+  }
+  function drawResults() {
+    const n = results.length, counts = {};
+    results.forEach(r => counts[r.result] = (counts[r.result] || 0) + 1);
+    $("resultsTabBtn").textContent = n ? `Results (${n})` : "Results";
+    $("resultsHint").textContent = n ? ["Done", "Check", "Skipped", "Not found", "Found", "Not run"].filter(w => counts[w]).map(w => `${counts[w]} ${w}`).join(", ") : "Nothing has run yet.";
+    const box = $("resultsList");
+    box.innerHTML = "";
+    results.forEach(r => {
+      const d = document.createElement("div");
+      d.className = "step-item";
+      d.style.cssText = "flex-direction:column;align-items:flex-start;gap:2px;";
+      const head = document.createElement("div");
+      head.innerHTML = '<strong></strong> <span></span> <span class="muted"></span>';
+      head.children[0].textContent = r.patient;
+      head.children[1].textContent = r.result;
+      head.children[1].style.color = RESULT_COLOR[r.result] || "#93A9BF";
+      head.children[2].textContent = r.time;
+      d.appendChild(head);
+      if (r.why) { const w = document.createElement("div"); w.className = "muted"; w.textContent = r.why; d.appendChild(w); }
+      box.appendChild(d);
+    });
+  }
+  $("resultsClearBtn").addEventListener("click", () => { results.length = 0; drawResults(); });
+  $("resultsCopyBtn").addEventListener("click", async () => {
+    const counts = {}; results.forEach(r => counts[r.result] = (counts[r.result] || 0) + 1);
+    const text = (Object.entries(counts).map(([w, n]) => `${n} ${w}`).join(", ") || "No results yet.") + "\n" + results.map(r => `${r.time}\t${r.patient}\t${r.result}\t${r.why}`).join("\n");
+    try { await navigator.clipboard.writeText(text); $("resultsHint").textContent = "Copied."; } catch (_) { $("resultsHint").textContent = "Copy is blocked here; select the rows by hand."; }
+  });
+
+  // ---------- Errors tab: patient name + what was detected when Autopilot got stuck (kept only while this page is open)
+  const stuckErrors = [];
+  function drawErrors() {
+    const n = stuckErrors.length;
+    $("errorsTabBtn").textContent = n ? `Errors (${n})` : "Errors";
+    $("errorsHint").textContent = n ? `${n} stuck ${n === 1 ? "event" : "events"}.` : "Nothing has gotten stuck.";
+    const box = $("errorsList");
+    box.innerHTML = "";
+    stuckErrors.forEach(e => {
+      const d = document.createElement("div");
+      d.className = "step-item";
+      d.style.cssText = "flex-direction:column;align-items:flex-start;gap:2px;";
+      const head = document.createElement("div");
+      head.innerHTML = '<strong></strong> <span class="muted"></span>';
+      head.children[0].textContent = e.patient || "(no patient yet)";
+      head.children[1].textContent = e.time || "";
+      const body = document.createElement("div");
+      body.className = "muted";
+      body.textContent = e.error;
+      d.append(head, body);
+      box.appendChild(d);
+    });
+  }
+  function addStuckError(msg) {
+    stuckErrors.unshift({ patient: msg.patient || (state.activePatient ? `${state.activePatient.first} ${state.activePatient.initial}` : ""), time: msg.time, error: msg.error || "No progress for a long time." });
+    drawErrors();
+    if (!shell.classList.contains("expanded")) $("expandBtn").click();   // make sure it can be seen
+    $("errorsTabBtn").click();
+    if (state.activePatient && state.activePatient.status === "running") {
+      state.activePatient.status = "skipped";
+      state.activePatient.reason = "Stuck: " + (msg.step || "no progress");
+      renderQueue();
+    }
+  }
+  $("errorsClearBtn").addEventListener("click", () => { stuckErrors.length = 0; drawErrors(); });
+  $("errorsCopyBtn").addEventListener("click", async () => {
+    const text = stuckErrors.slice().reverse().map(e => `${e.time}\t${e.patient}\t${e.error}`).join("\n") || "No errors.";
+    try { await navigator.clipboard.writeText(text); $("errorsHint").textContent = "Copied."; } catch (_) { $("errorsHint").textContent = "Copy is blocked here; select the text by hand."; }
+  });
+
+  function connectSSE() {
+    if (state.sse) state.sse.close();
+    const es = new EventSource(`${state.bridgeUrl}/api/events`);
+    es.onmessage = e => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch (_) { return; }
+      if (msg.t === "stuck") addStuckError(msg);
+      else if (msg.t === "log") appendLog(msg.m);
+      else if (msg.t === "step") {
+        const cur = state.activePatient;
+        nowLine.textContent = cur ? `${cur.first} ${cur.initial}: ${msg.m}` : msg.m;
+        appendLog("> " + msg.m);
+      } else if (msg.t === "status" && state.activePatient) {
+        state.activePatient.status = msg.s;
+        state.activePatient.reason = ["skipped","notfound","notrun","check"].includes(msg.s) ? (msg.m || "") : "";
+        recordResult(state.activePatient, msg.s, msg.m);
+        renderQueue();
+      } else if (msg.t === "ask") {
+        openAskModal(msg.prompt, async ans => {
+          if (ans === "q") state.flying = false;
+          await fetch(`${state.bridgeUrl}/api/answer`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answer: ans }),
+          });
+        });
+      } else if (msg.t === "exit") {
+        state.workerActive = false;
+        if (state.activePatient && state.activePatient.status === "running") {
+          state.activePatient.status = msg.stopped ? "notrun" : "check";   // it ended without reporting: never call that Done
+          recordResult(state.activePatient, state.activePatient.status, msg.stopped ? "Stopped" : "Autopilot stopped before reporting a result. Check this note.");
+        }
+        state.activePatient = null;
+        renderQueue();
+        if (state.flying && !msg.stopped) setTimeout(runNextInFlight, 500);
+        else finishFlight();
+      }
+    };
+    es.onerror = () => { es.close(); state.sse = null; };
+    state.sse = es;
+  }
+
+  // ---------- Recipe & Reword
+  function renderRecipe() {
+    $("recipeJson").value = JSON.stringify(state.recipe, null, 2);
+    $("stepList").innerHTML = "";
+    const all = [
+      ...(state.recipe.steps || []).map((s, i) => ({ ...s, _g: i + 1 })),
+      ...(state.recipe.after_each_note || []).map(s => ({ ...s, _g: "after" })),
+    ];
+    all.forEach(st => {
+      const d = document.createElement("div");
+      d.className = "step-item";
+      d.innerHTML = `<span class="muted">[${st._g}]</span><span style="flex:1">${st.name || st.action}</span><span class="badge">${st.action}</span>`;
+      $("stepList").appendChild(d);
+    });
+  }
+
+  function validateRecipe(txt) {
+    let parsed;
+    try { parsed = JSON.parse(txt); } catch (e) { return { ok: false, msg: "JSON error: " + e.message }; }
+    const steps = [...(parsed.steps || []), ...(parsed.after_each_note || [])];
+    for (let i = 0; i < steps.length; i++) {
+      const st = steps[i];
+      const s = [...Object.values(st.target || {}), st.image, st.text, st.label, st.option, st.heading].filter(Boolean).join(" ");
+      if (FORBIDDEN_RX.test(s)) return { ok: false, msg: `BLOCKED: Step ${i + 1} targets sign/finalize/submit.` };
+    }
+    return { ok: true, parsed, msg: `Safety check passed (${steps.length} steps).` };
+  }
+
+  // ---------- Wiring
+  $("checkBtn").addEventListener("click", addPatients);
+  patientInput.addEventListener("keydown", e => { if (e.key === "Enter") addPatients(); });
+  $("flightBtn").addEventListener("click", startFlight);
+  $("stopBtn").addEventListener("click", stopFlight);
+
+  $("quickWfBtn").addEventListener("click", () => {
+    state.quickWf = state.quickWf === 1 ? 2 : 1;
+    $("quickWfBtn").textContent = state.quickWf === 2 ? "2: +Chg" : "1: Note";
+    $("quickWfBtn").classList.toggle("chg", state.quickWf === 2);
+  });
+
+  $("expandBtn").addEventListener("click", () => {
+    const exp = shell.classList.toggle("expanded");
+    $("expandBtn").innerHTML = exp ? "&#9652;" : "&#9662;";
+  });
+
+  $("sizeSlim").addEventListener("click", () => { shell.style.width = "580px"; });
+  $("sizeWide").addEventListener("click", () => { shell.style.width = "960px"; });
+
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".pane").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      $("pane-" + b.dataset.tab).classList.add("active");
+    });
+  });
+
+  $("engineModeBtn").addEventListener("click", async () => {
+    state.liveBridge = !state.liveBridge;
+    if (state.liveBridge) await checkBridge();
+    renderLights();
+  });
+
+  $("detailsBtn").addEventListener("click", () => {
+    const open = logBox.classList.toggle("open");
+    $("detailsBtn").textContent = open ? "Hide details" : "Show details";
+  });
+
+  $("clearDoneBtn").addEventListener("click", () => {
+    state.patients = state.patients.filter(p => !["done","check","found"].includes(p.status));
+    renderQueue();
+    syncQueueToBridge();
+  });
+
+  $("validateRecipeBtn").addEventListener("click", () => {
+    const r = validateRecipe($("recipeJson").value);
+    $("recipeGuardMsg").textContent = r.msg;
+    $("recipeGuardMsg").className = "muted " + (r.ok ? "teal" : "peach");
+  });
+
+  $("saveRecipeBtn").addEventListener("click", async () => {
+    const r = validateRecipe($("recipeJson").value);
+    $("recipeGuardMsg").textContent = r.msg;
+    $("recipeGuardMsg").className = "muted " + (r.ok ? "teal" : "peach");
+    if (!r.ok) return;
+    state.recipe = r.parsed;
+    renderRecipe();
+    if (state.liveBridge && state.bridgeOnline) {
+      await fetch(`${state.bridgeUrl}/api/recipe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: JSON.stringify(state.recipe, null, 2) }),
+      });
+    }
+  });
+
+  $("rwRunBtn").addEventListener("click", async () => {
+    const orig = $("rwInput").value;
+    const tokens = {};
+    let idx = 1;
+    const swap = (rx, label, s) => s.replace(rx, m => { const k = `[[${label}${idx++}]]`; tokens[k] = m; return k; });
+    let safe = swap(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/g, "DATE", orig);
+    const pt = $("rwPatient").value.trim();
+    if (pt) safe = swap(new RegExp(`\\b${pt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "NAME", safe);
+    let out = safe.replace(/\breports\b/gi, "notes").replace(/\btoday\b/gi, "this session").replace(/\btolerated\b/gi, "completed");
+    if ($("rwMode").value === "ollama") {
+      $("rwOutput").value = "Calling local Ollama via bridge.py...";
+      try {
+        const r = await fetch(`${state.bridgeUrl}/api/reword`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ system: "Reword this PT note clinically while keeping all placeholders, numbers, sides, and negations.", prompt: safe }),
+        });
+        const d = await r.json();
+        out = d.ok ? d.response : ("Error: " + d.error);
+      } catch (_) { out = "Bridge offline."; }
+    }
+    let restored = out;
+    for (const [k, v] of Object.entries(tokens)) restored = restored.replaceAll(k, v);
+    $("rwOutput").value = restored;
+    const ok = Object.keys(tokens).every(k => out.includes(k));
+    $("rwChecks").innerHTML = `<span class="check-pill ${ok ? "ok" : "fail"}">${ok ? "✓" : "✗"} Placeholders &amp; PHI protected</span>`;
+  });
+
+  $("pingBridgeBtn").addEventListener("click", () => checkBridge(false));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.flying) stopFlight();
+    if (e.key === "Delete" && document.activeElement !== patientInput && state.selected !== null) {
+      if (state.patients[state.selected]?.status !== "running") {
+        state.patients.splice(state.selected, 1);
+        state.selected = null;
+        renderQueue();
+        syncQueueToBridge();
+      }
+    }
+  });
+
+  renderLights();
+  renderQueue();
+  renderRecipe();
+
+  if (location.origin.startsWith("http://127.0.0.1") || location.origin.startsWith("http://localhost")) {
+    state.bridgeUrl = location.origin;
+    $("bridgeUrlInput").value = location.origin;
+    checkBridge(true).then(ok => { if (ok) { state.liveBridge = true; renderLights(); } });
+  }
+  setInterval(() => { if (state.liveBridge && !state.workerActive) checkBridge(true); }, 5000);
+  window.__raintreeBar = { state, recordResult };   // handle for automated tests
+})();
+</script>
+</body>
+</html>

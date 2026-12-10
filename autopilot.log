@@ -1,0 +1,194 @@
+2026-12-09 17:08:34,808 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113B          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 17:08:44,944 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 17:08:55,434 INFO step 3 double_click_patient  -> opened N. S.'s Daily Note dated 12-09-26
+2026-12-09 17:08:56,155 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 17:09:03,846 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 17:09:12,810 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 17:10:44,004 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 17:11:51,663 INFO step 8 wait  -> waited
+2026-12-09 17:14:14,194 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 17:18:31,942 INFO step 10 reword_box  -> reworded
+2026-12-09 17:18:34,514 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 17:22:29,971 INFO step 12 done_from_previous  -> marked 17 Done; a final pass from the top found nothing missed
+2026-12-09 17:22:32,848 INFO step 13 click_text  -> opened the tab
+2026-12-09 17:22:37,339 WARNING step 14 reword_box failed: Could not get into the Reword Daily Assessment Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 17:23:06,486 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113A          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 17:23:07,055 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 17:23:33,058 INFO step 3 double_click_patient  -> opened C. W.'s Daily Note dated 12-09-26
+2026-12-09 17:23:33,603 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 17:23:40,781 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 17:23:49,832 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 17:25:19,277 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 17:25:27,368 INFO step 8 wait  -> waited
+2026-12-09 17:25:50,188 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 17:27:06,153 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 17:27:08,685 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 17:31:12,881 INFO step 12 done_from_previous  -> marked 18 Done; a final pass from the top found nothing missed
+2026-12-09 17:31:15,871 INFO step 13 click_text  -> opened the tab
+2026-12-09 17:35:52,609 WARNING step 14 reword_box failed: Pasted the new wording, but the box does not match it. Check the box by hand.
+2026-12-09 17:36:00,701 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113A          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 17:36:01,312 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 17:36:16,861 INFO step 3 double_click_patient  -> opened N. F.'s Daily Note dated 12-07-26
+2026-12-09 17:36:17,358 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 17:36:24,682 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 17:36:34,121 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 17:38:03,090 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 17:39:10,789 INFO step 8 wait  -> waited
+2026-12-09 17:43:31,479 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 17:43:45,277 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 17:43:50,456 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 17:44:33,175 INFO step 12 done_from_previous  -> marked 0 Done; a final pass from the top found nothing missed
+2026-12-09 17:44:36,400 INFO step 13 click_text  -> opened the tab
+2026-12-09 17:44:43,948 WARNING step 14 reword_box failed: Could not get into the Reword Daily Assessment Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 17:44:50,651 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113A          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 17:44:51,339 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 17:45:15,107 INFO step 3 double_click_patient  -> opened N. J.'s Daily Note dated 12-09-26
+2026-12-09 17:45:15,576 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 17:45:22,682 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 17:45:31,533 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 17:49:00,870 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 17:50:08,504 INFO step 8 wait  -> waited
+2026-12-09 17:52:29,493 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 17:53:42,722 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 17:53:45,680 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 17:58:35,914 INFO step 12 done_from_previous  -> marked 22 Done; a final pass from the top found nothing missed
+2026-12-09 17:58:38,910 INFO step 13 click_text  -> opened the tab
+2026-12-09 17:58:49,161 WARNING step 14 reword_box failed: Could not get into the Reword Daily Assessment Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 17:59:12,153 INFO a click went through the Autopilot window to Raintree
+2026-12-09 17:59:18,279 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 17:59:18,895 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 17:59:31,695 INFO step 3 double_click_patient  -> opened L. S.'s Daily Note dated 12-03-26
+2026-12-09 17:59:32,266 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 17:59:39,476 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 17:59:48,382 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 18:02:18,233 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 18:02:26,376 INFO step 8 wait  -> waited
+2026-12-09 18:04:47,524 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 18:06:06,481 WARNING step 10 reword_box failed: Pasted the new wording, but the box does not match it. Check the box by hand.
+2026-12-09 18:07:17,637 INFO step 11 click_text  -> opened the tab
+2026-12-09 18:18:29,969 WARNING step 12 done_from_previous failed: marked 0 Done, but these did not show Yes: 12-03-26 AQ - 97113 Total Aquatic time incl instruct and dem, 12-03-26 Educ - HEP Instru... Active, 12-03-26 Aquatic- Walk For... 2' Active, Aquatic- Bacwvards 2' Active, 10-23-26 AQ - 97113 Total Aquatic time incl instruct and dem, 11-10-26 Educ - HEP Instru... Active, 11-28-26 Aquatic- Walk For... 2' Active, 11-28-26 Aquatic- Backw... Active, Aquatic- Walk Sid... 2' Active, Aquatic- HS Stretch 3>00" Active, Aquatic- Quad Str... 30 3>00" Active, Aquatic- Calf Stre... 3>00" Active, Aquatic- Hip Flex ... 3>00" Active, 12-03-26 Aquatic- Hip Circles active, 12-03-26 Aquatic- Hip 4 Way Active, 12-03-26 Aquatic- Hip Rotat... Active, Aquatic- HS Curl Active, 10-23-26 Aquatic- Hip Circles active, 11-10-26 Aquatic- Hip 4 Way Active, 11-28-26 Aquatic- Hip Rotat... Active, 11-28-26 Aquatic- HS Curl 3x10 Active, Aquatic- Hee/Toe ... Active, Aquatic- Squats 3x10 Active, Aquatic- LAQ
+2026-12-09 18:18:33,072 INFO step 13 click_text  -> opened the tab
+2026-12-09 18:18:40,376 WARNING step 14 reword_box failed: Could not get into the Reword Daily Assessment Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 18:19:11,999 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 18:19:12,574 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 18:19:35,117 INFO step 3 double_click_patient  -> opened J. H.'s Daily Note dated 12-09-26
+2026-12-09 18:19:35,634 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 18:19:42,993 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 18:19:52,049 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 18:21:21,564 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 18:22:28,769 INFO step 8 wait  -> waited
+2026-12-09 18:23:50,577 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 18:25:03,763 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 18:25:06,336 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 18:28:21,726 INFO step 12 done_from_previous  -> marked 18 Done; a final pass from the top found nothing missed
+2026-12-09 18:28:24,789 INFO step 13 click_text  -> opened the tab
+2026-12-09 18:28:35,019 WARNING step 14 reword_box failed: Could not get into the Reword Daily Assessment Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 18:29:06,623 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 18:29:07,174 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 18:29:25,117 WARNING step 3 double_click_patient failed: No Daily Note draft for A. W in Draft Clinical Documents (221 list rows read, scrolled to the bottom). Open Show details to see what was read.
+2026-12-09 18:29:27,652 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 18:29:28,262 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 18:29:46,351 WARNING step 3 double_click_patient failed: No Daily Note draft for C. G in Draft Clinical Documents (215 list rows read, scrolled to the bottom). Open Show details to see what was read.
+2026-12-09 18:29:48,893 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 18:29:49,495 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 18:29:59,065 INFO step 3 double_click_patient  -> opened T. Richardson-rutherford's Daily Note dated 12-09-26
+2026-12-09 18:29:59,578 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 18:30:06,861 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 18:30:15,884 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 18:34:44,637 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 18:34:52,751 INFO step 8 wait  -> waited
+2026-12-09 18:37:14,031 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 18:38:27,463 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 18:38:30,046 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 18:41:22,853 INFO step 12 done_from_previous  -> marked 11 Done; a final pass from the top found nothing missed
+2026-12-09 18:41:25,941 INFO step 13 click_text  -> opened the tab
+2026-12-09 18:41:49,094 WARNING step 14 reword_box failed: Pasted the new wording, but the box does not match it. Check the box by hand.
+2026-12-09 18:42:20,485 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 18:42:21,082 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 18:43:33,021 INFO step 3 double_click_patient  -> opened M. N.'s Daily Note dated 12-09-26
+2026-12-09 18:43:33,485 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 18:43:40,776 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 18:43:49,743 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 18:45:19,355 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 18:46:27,229 INFO step 8 wait  -> waited
+2026-12-09 18:48:47,956 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 18:49:01,816 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 18:49:04,289 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 18:52:49,348 INFO step 12 done_from_previous  -> marked 23 Done; a final pass from the top found nothing missed
+2026-12-09 18:52:52,451 INFO step 13 click_text  -> opened the tab
+2026-12-09 18:53:02,777 WARNING step 14 reword_box failed: Could not get into the Reword Daily Assessment Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 18:53:33,944 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 18:53:34,511 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 18:53:52,035 INFO step 3 double_click_patient  -> opened A. D.'s Daily Note dated 12-09-26
+2026-12-09 18:53:52,517 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 18:53:59,652 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 18:54:08,465 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 18:57:37,239 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 18:58:44,785 INFO step 8 wait  -> waited
+2026-12-09 19:00:05,703 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 19:01:19,154 WARNING step 10 reword_box failed: Could not get into the Reword Subjective Comments (with the note date) box: the click landed somewhere else (for example the pain rating scale), or the box is empty. Nothing was changed. Check this box by hand.
+2026-12-09 19:01:22,155 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 19:05:29,580 WARNING step 12 done_from_previous failed: unexpected problem (OSError: screen grab failed)
+2026-12-09 19:05:37,885 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113E          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:04:22,757 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113G          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:04:35,699 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 22:04:45,071 WARNING step 3 double_click_patient failed: No Daily Note draft for A. W in Draft Clinical Documents (133 list rows read, scrolled to the bottom). Open Show details to see what was read.
+2026-12-09 22:05:42,981 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113G          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:05:43,727 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 22:06:03,348 WARNING step 3 double_click_patient failed: No Daily Note draft for C. G in Draft Clinical Documents (236 list rows read, scrolled to the bottom). Open Show details to see what was read.
+2026-12-09 22:06:06,063 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113G          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:06:06,691 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 22:06:26,731 INFO step 3 double_click_patient  -> opened A. D.'s Daily Note dated 12-09-26
+2026-12-09 22:06:27,310 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 22:06:35,014 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 22:06:44,539 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 22:08:15,414 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 22:09:22,973 INFO step 8 wait  -> waited
+2026-12-09 22:10:45,280 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 22:12:13,105 WARNING step 10 reword_box failed: Rewording kept failing the fact check (a negation (no / not / denies) was dropped). The original text was left unchanged.
+2026-12-09 22:12:22,032 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 22:13:12,815 INFO step 12 done_from_previous  -> marked 0 Done; a final pass from the top found nothing missed
+2026-12-09 22:13:22,584 INFO step 13 click_text  -> opened the tab
+2026-12-09 22:13:45,889 INFO step 14 reword_box  -> reworded
+2026-12-09 22:13:53,233 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113G          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:13:53,850 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 22:14:13,639 INFO step 3 double_click_patient  -> opened C. S.'s Daily Note dated 12-09-26
+2026-12-09 22:14:14,124 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 22:14:21,369 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 22:14:30,530 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 22:16:59,071 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 22:18:06,869 INFO step 8 wait  -> waited
+2026-12-09 22:20:27,816 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 22:21:54,145 INFO step 10 reword_box  -> reworded
+2026-12-09 22:22:03,164 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 22:29:17,292 INFO step 12 done_from_previous  -> marked 60 Done; a final pass from the top found nothing missed
+2026-12-09 22:29:27,092 INFO step 13 click_text  -> opened the tab
+2026-12-09 22:29:55,435 INFO step 14 reword_box  -> reworded
+2026-12-09 22:30:03,060 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113G          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:30:03,684 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 22:30:18,264 INFO step 3 double_click_patient  -> opened R. H.'s Daily Note dated 12-09-26
+2026-12-09 22:30:18,721 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 22:30:25,910 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 22:30:34,875 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 22:34:04,136 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 22:35:11,884 INFO step 8 wait  -> waited
+2026-12-09 22:37:33,137 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 22:38:53,071 INFO step 10 reword_box  -> reworded
+2026-12-09 22:39:02,213 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 22:40:26,462 INFO step 12 done_from_previous  -> marked 21 Done; a final pass from the top found nothing missed
+2026-12-09 22:40:36,137 INFO step 13 click_text  -> opened the tab
+2026-12-09 22:40:59,877 INFO step 14 reword_box  -> reworded
+2026-12-09 22:41:07,474 INFO step 1 focus_window  -> focused the window titled 'Ivy - dat          User: Alexander.Riccardi@ivyrehab.com          Station: 1113G          IvyRehab4.raintreeinc.com:10034'
+2026-12-09 22:41:08,119 INFO step 2 go_to_drafts  -> on the dashboard's sign-off tab
+2026-12-09 22:41:17,830 INFO step 3 double_click_patient  -> opened R. S.'s Daily Note dated 12-09-26
+2026-12-09 22:41:18,365 INFO step 4 clear_popups  -> no pop-ups (on the Histories tab)
+2026-12-09 22:41:25,695 INFO step 5 verify_patient  -> patient confirmed
+2026-12-09 22:41:34,761 INFO step 6 click_text  -> opened the tab (Alt+S)
+2026-12-09 22:43:04,634 WARNING step 7 check_text failed: Could not find the label 'Foto\\s+not\\s+required' on screen, even after scrolling.
+2026-12-09 22:44:12,353 INFO step 8 wait  -> waited
+2026-12-09 22:47:33,513 WARNING step 9 select_text failed: Could not find '\\bReason\\b:?' on screen, even after scrolling.
+2026-12-09 22:48:55,131 INFO step 10 reword_box  -> reworded
+2026-12-09 22:49:04,098 INFO step 11 click_text  -> opened the tab (Alt+A)
+2026-12-09 22:53:18,069 INFO step 12 done_from_previous  -> marked 14 Done; a final pass from the top found nothing missed
+2026-12-09 22:53:27,705 INFO step 13 click_text  -> opened the tab
+2026-12-09 22:53:52,747 INFO step 14 reword_box  -> reworded
